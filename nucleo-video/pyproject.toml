@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nucleo-video"
+version = "0.1.0"
+description = "Biblioteca comum do SDLC de vídeo realista: homografia de telas, câmera 2D, camadas, UI com registro de textos, legibilidade, linha do tempo e codificação BT.709."
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "pillow>=10", "scipy>=1.11"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

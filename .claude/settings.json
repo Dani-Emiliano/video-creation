@@ -1,0 +1,55 @@
+{
+  "enabledMcpjsonServers": [
+    "video-sdlc"
+  ],
+  "permissions": {
+    "allow": [
+      "mcp__video-sdlc__processo_sdlc",
+      "mcp__video-sdlc__projeto_listar",
+      "mcp__video-sdlc__projeto_status",
+      "mcp__video-sdlc__plano_schema",
+      "mcp__video-sdlc__plano_validar",
+      "mcp__video-sdlc__plano_linha_do_tempo",
+      "mcp__video-sdlc__gate_situacao",
+      "mcp__video-sdlc__parecer_registrar",
+      "mcp__video-sdlc__midia_inspecionar",
+      "mcp__video-sdlc__audio_loudness",
+      "mcp__video-sdlc__custos_resumo",
+      "mcp__video-sdlc__qa_final",
+      "Bash(ffmpeg:*)",
+      "Bash(ffprobe:*)"
+    ],
+    "ask": [
+      "mcp__video-sdlc__imagem_gerar",
+      "mcp__video-sdlc__voz_audicao",
+      "mcp__video-sdlc__voz_producao",
+      "mcp__video-sdlc__audio_mixar",
+      "mcp__video-sdlc__gate_aprovar"
+    ],
+    "deny": [
+      "Bash(video-sdlc-aprovar:*)",
+      "Bash(*aprovar_cli*)",
+      "Edit(projetos/**/.sdlc/**)",
+      "Write(projetos/**/.sdlc/**)",
+      "Read(.env)",
+      "Bash(*--aprovar-gasto*)",
+      "Edit(**/aprovacoes_gasto.json)",
+      "Write(**/aprovacoes_gasto.json)",
+      "Edit(**/registro_recursos.json)",
+      "Write(**/registro_recursos.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/hooks/guarda_gates.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

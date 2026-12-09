@@ -1,0 +1,16 @@
+{
+  "servers": {
+    "video-sdlc": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "-m",
+        "video_sdlc_mcp"
+      ],
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "VIDEO_SDLC_RAIZ": "${workspaceFolder}/projetos"
+      }
+    }
+  }
+}

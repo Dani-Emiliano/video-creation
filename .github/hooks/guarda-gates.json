@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 scripts/hooks/guarda_gates.py",
+        "powershell": "python scripts/hooks/guarda_gates.py",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
