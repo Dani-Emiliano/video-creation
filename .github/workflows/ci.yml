@@ -4,7 +4,12 @@ jobs:
   testes:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # O repositório usa objetos SHA-256, que o actions/checkout ainda não baixa; por isso o clone é manual.
+      - name: Baixar o código
+        run: |
+          git clone --depth 1 "https://github.com/${GITHUB_REPOSITORY}" .
+          git fetch --depth 1 origin "${GITHUB_REF}"
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
