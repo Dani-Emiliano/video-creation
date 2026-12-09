@@ -107,12 +107,33 @@ def preparar(projeto: str, modulo_cenas: str = "") -> None:
     """Roda em cada processo: carrega o projeto e, se houver, o módulo com as cenas próprias."""
     global CTX
     CTX = Contexto(projeto)
+    carregar_modulo_cenas(modulo_cenas)
+
+
+# Tipos de mídia que a cena básica NÃO sabe fazer (tela composta, cartela de crédito).
+TIPOS_COM_CENA_PROPRIA = ("foto_com_tela_composta", "cartela_credito")
+
+
+def carregar_modulo_cenas(modulo_cenas: str) -> None:
+    """Importa o módulo de cenas próprias do projeto (que chama `registrar`/atualiza CENAS)."""
     if modulo_cenas:
         import importlib.util
         spec = importlib.util.spec_from_file_location("cenas_do_projeto", modulo_cenas)
         mod = importlib.util.module_from_spec(spec)
         sys.modules["cenas_do_projeto"] = mod
         spec.loader.exec_module(mod)
+
+
+def _exigir_cenas_proprias(plano, escolhidas: list[str], modulo_cenas: str) -> None:
+    """CORREÇÃO (Fase 5, bug 2): antes, o processo principal nunca carregava o módulo de cenas (só os
+    filhos), então `cenas_proprias` saía sempre []; e rodar sem --modulo-cenas fazia C2/C6/C9B caírem em
+    cena_basica em silêncio. Agora o módulo é carregado aqui e a montagem ABORTA se uma cena que exige
+    tela composta/cartela de crédito não estiver registrada em CENAS."""
+    faltam = [c for c in escolhidas
+              if plano.cena(c).get("tipo_midia") in TIPOS_COM_CENA_PROPRIA and c not in CENAS]
+    if faltam:
+        raise RuntimeError(f"cenas {faltam} exigem cena própria (tela composta/crédito) e não estão registradas; "
+                           f"passe --modulo-cenas scripts/cenas.py (recebido: {modulo_cenas!r})")
 
 
 def quadro(k: int):
@@ -138,6 +159,8 @@ def montar(projeto, cenas: list[str] | None = None, versao: str = "v1", processo
         escolhidas = [ids[i] for i in pos]
     else:
         escolhidas = ids
+    carregar_modulo_cenas(modulo_cenas)
+    _exigir_cenas_proprias(ctx.plano, escolhidas, modulo_cenas)
     q0, q1 = ctx.plano.quadros(escolhidas[0])[0], ctx.plano.quadros(escolhidas[-1])[1]
     for c in escolhidas:                      # carrega as placas para saber quais são provisórias
         ctx.placa_da_cena(c)
@@ -162,8 +185,12 @@ def montar(projeto, cenas: list[str] | None = None, versao: str = "v1", processo
     resumo = {"video": str(saida.relative_to(projeto)), "reduzido": str(menor.relative_to(projeto)),
               "contato": str(folha.relative_to(projeto)), "quadros": [q0, q1], "cenas": escolhidas,
               "placas_provisorias": sorted(set(ctx.provisorias)),
-              "estouros_de_texto": [e for e in ctx.textos["estouros"] if e["ui"].split("-", 1)[1].lower() in escolhidas],
-              "textos_sem_caixa": [c for c in ctx.textos["sem_caixa"] if c in escolhidas], "cenas_proprias": sorted(c for c in CENAS if c in escolhidas),
+              "estouros_de_texto": [e for e in ctx.textos["estouros"]
+                                    # CORREÇÃO (Fase 5, bug 1): comparava minúsculas com ids em maiúsculas
+                                    # (lista sempre vazia, exit 2 nunca disparava). Normaliza os dois lados.
+                                    if e["ui"].split("-", 1)[1].upper() in {c.upper() for c in escolhidas}],
+              "textos_sem_caixa": [c for c in ctx.textos["sem_caixa"] if c.upper() in {x.upper() for x in escolhidas}],
+              "cenas_proprias": sorted(c for c in CENAS if c in escolhidas),   # reflete as cenas realmente usadas
               "ffprobe": r["ffprobe"], "segundos": r["segundos"]}
     (qa / f"{nome}_medidas.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return resumo
