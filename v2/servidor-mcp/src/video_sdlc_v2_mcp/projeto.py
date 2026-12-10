@@ -150,9 +150,29 @@ class Projeto:
         return self.dir / GATES["G2"].artefato
 
     # ---------- gates ----------
+    def motivo_dispensa_g3(self) -> str | None:
+        """V2: o G3 (placas) é dispensado quando o plano APROVADO (G2 válido) não tem placa com takes > 0
+        nem clipe com placa_inicial. Se o plano mudar, o G2 fica invalidado e a dispensa cai junto."""
+        if self.situacao_gate("G2")["status"] != "valido":
+            return None
+        try:
+            n = plano_mod.normalizar(plano_mod.carregar(self.caminho_plano()))
+        except Exception:
+            return None
+        if any(p.get("takes", 0) > 0 for p in n.get("placas", [])):
+            return None
+        if any(c.get("placa_inicial") for c in n.get("clipes", [])):
+            return None
+        return "o plano aprovado no G2 não tem placas-âncora (nenhuma placa com takes e nenhum clipe com placa_inicial)"
+
     def situacao_gate(self, gid: str, _visitados: set | None = None) -> dict:
         g = GATES[gid]
         reg = self.estado()["gates"].get(gid)
+        if gid == "G3" and not reg:
+            motivo = self.motivo_dispensa_g3()
+            if motivo:
+                return {"gate": gid, "nome": g.nome, "fase": g.fase, "artefato": g.artefato, "status": "valido",
+                        "dispensado": True, "motivo": motivo, "requisitos_pendentes": [], "registro": None}
         hash_atual = hash_artefato(self.dir / g.artefato)
         if not reg:
             status = "pendente"
@@ -189,6 +209,8 @@ class Projeto:
         g = GATES[gid]
         for req in g.requer:
             self.exigir(req, f"aprovar {gid}")
+        if gid == "G3" and self.motivo_dispensa_g3():
+            raise ErroGate(f"o G3 está dispensado: {self.motivo_dispensa_g3()}. Siga para a fase 4 (G4).")
         alvo = self.dir / g.artefato
         h = hash_artefato(alvo)
         if h is None:
@@ -255,8 +277,7 @@ class Projeto:
             "titulo": e["titulo"],
             "pasta": str(self.dir),
             "parametros": e["parametros"],
-            "gates": [{k: v for k, v in g.items() if k != "registro"} for g in gates],
-            "proximo_gate": proximo and {"gate": proximo["gate"], "nome": proximo["nome"], "fase": proximo["fase"],
+            "gates": [{k: v for k, v in g.items() if k != "registro"} for g in gates],            "proximo_gate": proximo and {"gate": proximo["gate"], "nome": proximo["nome"], "fase": proximo["fase"],
                                          "artefato_esperado": proximo["artefato"],
                                          "o_que_conferir": list(GATES[proximo["gate"]].o_que_conferir)},
             "custos": self.registro.resumo(),

@@ -20,6 +20,10 @@ from nucleo_video import plano as leitor
 TOLERANCIA_S = 0.05
 DURACOES_CLIPE_S = (4, 6, 8)  # confirme na documentação do modelo de vídeo escolhido
 RESOLUCOES_VIDEO = ("720p", "1080p")
+# "api": o servidor gera os clipes (video_gerar, pago). "manual": o servidor entrega o pacote de prompts (video_pacote)
+# para a pessoa gerar num app de vídeo por assinatura, e depois confere os arquivos (video_importar). Custo de API zero.
+GERACOES_VIDEO = ("api", "manual")
+DURACAO_MAX_MANUAL_S = 15
 # Palavras que indicam pedido de texto dentro da imagem gerada (risco: texto ilegível/errado).
 _RE_TEXTO = re.compile(r"[\"“”'].{2,}[\"“”']|\b(text|written|caption|logo|sign that says|lettering)\b", re.I)
 _RE_SEM_TEXTO = re.compile(r"\b(no|without) (text|words|letters|lettering|logos?)\b|sem (texto|logos?)", re.I)
@@ -78,7 +82,8 @@ def normalizar(plano: dict) -> dict:
                         "vozes_audicao": voz.get("vozes_audicao") or loc.get("vozes_para_audicao") or [],
                         "frase_audicao": frase},
             "legendas": {"idioma": "pt-BR"}, "placas": placas, "cenas": cenas, "creditos": creditos,
-            "video": {"resolucao": vid.get("resolucao", "1080p"), "proporcao": vid.get("proporcao", "9:16")},
+            "video": {"resolucao": vid.get("resolucao", "1080p"), "proporcao": vid.get("proporcao", "9:16"),
+                      "geracao": vid.get("geracao", "api"), "app": vid.get("app")},
             "clipes": clipes}
 
 
@@ -121,6 +126,9 @@ def _validar_clipes(n: dict, erros: list[str], avisos: list[str]) -> None:
     clipes = n.get("clipes") or []
     if not clipes:
         return
+    manual = n["video"].get("geracao", "api") == "manual"
+    if n["video"].get("geracao", "api") not in GERACOES_VIDEO:
+        erros.append(f"controle.video.geracao deve ser uma de {GERACOES_VIDEO}")
     if n["video"]["resolucao"] not in RESOLUCOES_VIDEO:
         erros.append(f"controle.video.resolucao deve ser uma de {RESOLUCOES_VIDEO}")
     ids = [c["id"] for c in clipes]
@@ -136,7 +144,10 @@ def _validar_clipes(n: dict, erros: list[str], avisos: list[str]) -> None:
             erros.append(f"clipe {i} aponta para a cena {c['cena']}, que não existe")
         if c["placa_inicial"] and c["placa_inicial"] not in placas:
             erros.append(f"clipe {i} usa a placa inicial {c['placa_inicial']}, que não existe no plano")
-        if c["duracao_s"] not in DURACOES_CLIPE_S:
+        if manual:  # o app de vídeo decide as durações aceitas; só limitamos a faixa
+            if not isinstance(c["duracao_s"], int) or not 1 <= c["duracao_s"] <= DURACAO_MAX_MANUAL_S:
+                erros.append(f"clipe {i}: duração {c['duracao_s']}s fora da faixa 1–{DURACAO_MAX_MANUAL_S}s")
+        elif c["duracao_s"] not in DURACOES_CLIPE_S:
             erros.append(f"clipe {i}: duração {c['duracao_s']}s não permitida (use {DURACOES_CLIPE_S})")
         if not isinstance(c["takes"], int) or not 1 <= c["takes"] <= 6:
             erros.append(f"clipe {i}: takes deve ser de 1 a 6")
@@ -164,7 +175,8 @@ def estimar_custo(plano: dict, precos: dict) -> dict:
     custo_img = round(n_imagens * preco_img, 4)
     custo_fala = round(chars / 1_000_000 * preco_fala, 4)
     seg_video = sum((c["takes"] if isinstance(c["takes"], int) else 0) * c["duracao_s"] for c in plano.get("clipes", []))
-    custo_video = round(seg_video * precos.get("veo", {}).get("por_segundo_usd", 0.12), 4)
+    manual = (plano.get("video") or {}).get("geracao") == "manual"
+    custo_video = 0.0 if manual else round(seg_video * precos.get("veo", {}).get("por_segundo_usd", 0.12), 4)
     return {
         "imagens": n_imagens,
         "imagens_usd": custo_img,
@@ -172,6 +184,7 @@ def estimar_custo(plano: dict, precos: dict) -> dict:
         "fala_usd": custo_fala,
         "video_segundos_com_takes": seg_video,
         "video_usd": custo_video,
+        "video_geracao": "manual (app por assinatura, fora do teto)" if manual else "api",
         "total_usd": round(custo_img + custo_fala + custo_video, 4),
         "aviso": "Estimativa com preços de referência; confirme os preços (Azure e Gemini API) em precos.json.",
     }

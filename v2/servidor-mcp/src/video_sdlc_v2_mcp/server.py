@@ -357,6 +357,9 @@ def video_gerar(slug: str, clipe: str, take: int = 1) -> dict:
     """
     p = _proj(slug)
     pl = _plano(p)
+    if pl["video"].get("geracao") == "manual":
+        raise ValueError("o plano aprovado usa geração MANUAL (controle.video.geracao = 'manual'): use video_pacote "
+                         "para entregar os prompts e video_importar para conferir os clipes; nada é gerado por API")
     spec = next((x for x in pl.get("clipes", []) if x["id"] == clipe), None)
     if not spec:
         raise ValueError(f"clipe {clipe} não está no plano aprovado (controle.video.clipes)")
@@ -396,6 +399,124 @@ def video_gerar(slug: str, clipe: str, take: int = 1) -> dict:
     p.registrar_evento(f"clipe {clipe} t{take} gerado", modo=CFG.modo)
     return {"ok": True, "arquivo": e["arquivo"], "custo_estimado_usd": e["custo_estimado_usd"], "modo": CFG.modo,
             "proximo": "olhar rosto, mãos, medalha e texto do clipe; copiar o escolhido para assets/clipes/aprovados/"}
+
+
+# ---------------------------------------------------------------- vídeo manual (sem API, custo zero)
+# <clipe>_t<take>[_<provedor>].mp4 — o sufixo opcional (ex.: _gemini, _sora) permite comparar apps no mesmo clipe
+RE_CLIPE_BRUTO = re.compile(r"^(?P<clipe>[A-Za-z0-9-]+)_t(?P<take>\d+)(?:_(?P<provedor>[a-z0-9-]+))?\.(mp4|mov|webm)$", re.I)
+
+
+def _exigir_para_clipes(p: Projeto, pl: dict, o_que: str) -> None:
+    p.exigir("G2", o_que)
+    if any(c["placa_inicial"] for c in pl.get("clipes", [])):
+        p.exigir("G3", o_que)
+
+
+def _texto_para_colar(c: dict) -> str:
+    """Apps de vídeo por assinatura costumam não ter campo de prompt negativo nem seed: o negativo vai no texto."""
+    t = c["prompt"].strip()
+    if c.get("negativo"):
+        t += f" Avoid: {c['negativo'].strip()}"
+    return t
+
+
+@mcp.tool(annotations=LOCAL)
+@_seguro
+def video_pacote(slug: str) -> dict:
+    """Fluxo MANUAL: grava o pacote de prompts dos clipes do plano aprovado para a pessoa gerar num app de vídeo
+    (assinatura, sem custo de API). Exige G2 válido (e G3 se algum clipe usar placa inicial).
+
+    Saída: entrega/pacote_video.md (para ler e colar) e entrega/pacote_video.json. Cada clipe diz o texto a colar,
+    duração, proporção, resolução, quantos takes o plano aprova e o NOME do arquivo para salvar em
+    assets/clipes/brutos/ (<clipe>_t<take>.mp4). Depois, rode video_importar.
+    """
+    p = _proj(slug)
+    pl = _plano(p)
+    clipes = pl.get("clipes") or []
+    if not clipes:
+        raise ValueError("o plano aprovado não tem controle.video.clipes")
+    _exigir_para_clipes(p, pl, "entregar o pacote de vídeo")
+    v = pl["video"]
+    itens = []
+    for c in clipes:
+        itens.append({
+            "clipe": c["id"], "cena": c["cena"], "duracao_s": c["duracao_s"], "proporcao": v["proporcao"],
+            "resolucao": v["resolucao"], "takes_aprovados": c["takes"], "seed_sugerida": c.get("seed"),
+            "texto_para_colar": _texto_para_colar(c), "prompt": c["prompt"], "negativo": c.get("negativo"),
+            "imagem_inicial": f"assets/placas/aprovadas/{c['placa_inicial']}.png" if c["placa_inicial"] else None,
+            "salvar_como": [f"assets/clipes/brutos/{c['id']}_t{t}.mp4" for t in range(1, c["takes"] + 1)],
+        })
+    pasta = p.dir / "entrega"
+    pasta.mkdir(exist_ok=True)
+    (pasta / "pacote_video.json").write_text(json.dumps({"projeto": slug, "app": v.get("app"), "clipes": itens},
+                                                        ensure_ascii=False, indent=2), encoding="utf-8")
+    linhas = [f"# Pacote de vídeo · {slug}", "",
+              f"App: {v.get('app') or 'o app de vídeo da sua assinatura'} · proporção {v['proporcao']} · {v['resolucao']}",
+              "", "Como usar:",
+              "1. Gere primeiro 2 ou 3 clipes e confira se a atleta e a medalha ficam iguais entre eles.",
+              "2. Para cada clipe, cole o texto, ajuste duração e proporção no app e gere até o número de takes aprovado.",
+              "3. Salve cada vídeo com o nome indicado em assets/clipes/brutos/ e peça para rodar video_importar.",
+              "   Testando vários apps? Acrescente o nome do app no fim: V1_t1_gemini.mp4, V1_t1_sora.mp4.",
+              "4. Não use o áudio do app: a voz é gravada à parte.", ""]
+    for it in itens:
+        linhas += [f"## {it['clipe']} · cena {it['cena']} · {it['duracao_s']} s · até {it['takes_aprovados']} take(s)", ""]
+        if it["imagem_inicial"]:
+            linhas += [f"Imagem inicial: `{it['imagem_inicial']}`", ""]
+        linhas += ["```text", it["texto_para_colar"], "```", "",
+                   "Salvar como: " + ", ".join(f"`{s}`" for s in it["salvar_como"]), ""]
+    (pasta / "pacote_video.md").write_text("\n".join(linhas), encoding="utf-8")
+    (p.dir / "assets/clipes/brutos").mkdir(parents=True, exist_ok=True)
+    p.registrar_evento("pacote de vídeo entregue", clipes=len(itens))
+    return {"ok": True, "arquivos": ["entrega/pacote_video.md", "entrega/pacote_video.json"], "clipes": len(itens),
+            "custo_usd": 0, "proximo": "a pessoa gera os clipes no app e salva em assets/clipes/brutos/; depois video_importar"}
+
+
+@mcp.tool(annotations=SO_LEITURA)
+@_seguro
+def video_importar(slug: str) -> dict:
+    """Confere os clipes que a pessoa colocou em assets/clipes/brutos/ contra o plano aprovado (nomes, takes,
+    proporção e duração). Não gasta nada e não altera arquivos. Serve para os dois fluxos (manual e API).
+    Aceita uma subpasta por app (brutos/<app>/V1_t1.mp4) ou o sufixo no nome (brutos/V1_t1_<app>.mp4)."""
+    p = _proj(slug)
+    pl = _plano(p)
+    clipes = {c["id"]: c for c in pl.get("clipes") or []}
+    cenas = {c["id"]: c for c in pl["cenas"]}
+    pasta = p.dir / "assets/clipes/brutos"
+    num, den = (int(x) for x in pl["video"]["proporcao"].split(":"))
+    encontrados, problemas, desconhecidos = [], [], []
+    for arq in sorted(pasta.rglob("*")) if pasta.exists() else []:
+        if not arq.is_file() or arq.suffix.lower() in (".json", ".csv", ".md", ".txt"):
+            continue
+        rel = arq.relative_to(pasta).as_posix()
+        if len(arq.relative_to(pasta).parts) > 2:
+            desconhecidos.append(rel)
+            continue
+        m = RE_CLIPE_BRUTO.match(arq.name)
+        if not m or m["clipe"] not in clipes:
+            desconhecidos.append(rel)
+            continue
+        c, take = clipes[m["clipe"]], int(m["take"])
+        sub = arq.parent.name if arq.parent != pasta else None
+        provedor = "-".join(x for x in (sub, m["provedor"]) if x) or None
+        info = midia.inspecionar(arq)
+        item = {"arquivo": f"assets/clipes/brutos/{rel}", "clipe": c["id"], "take": take, "provedor": provedor,
+                "duracao_s": info["duracao_s"], "video": info["video"], "audio": bool(info["audio"])}
+        if take > c["takes"]:
+            problemas.append(f"{rel}: take {take} passa dos {c['takes']} aprovados no plano")
+        vid = info["video"] or {}
+        if not vid:
+            problemas.append(f"{rel}: sem faixa de vídeo")
+        elif abs(vid["largura"] / vid["altura"] - num / den) > 0.02:
+            problemas.append(f"{rel}: proporção {vid['largura']}x{vid['altura']} não é {num}:{den}")
+        cena = cenas.get(c["cena"])
+        if cena and info["duracao_s"] + plano_mod.TOLERANCIA_S < cena["duracao_s"]:
+            problemas.append(f"{rel}: {info['duracao_s']}s é mais curto que a cena {c['cena']} ({cena['duracao_s']}s)")
+        encontrados.append(item)
+    tem = {e["clipe"] for e in encontrados}
+    faltando = [cid for cid in clipes if cid not in tem]
+    return {"ok": not problemas and not faltando, "encontrados": encontrados, "faltando": faltando,
+            "problemas": problemas, "arquivos_fora_do_padrao": desconhecidos,
+            "proximo": "olhar rosto, mãos, medalha e texto de cada take; copiar o escolhido para assets/clipes/aprovados/"}
 
 
 # ---------------------------------------------------------------- voz (pago)

@@ -195,3 +195,38 @@ def test_url_do_flux_ganha_api_version_so_quando_falta():
     assert flux.url_de_envio(c) == base + "?api-version=2026-01-01"
     c.flux_url, c.flux_formato = "https://x.example/openai/images", "openai_images"
     assert flux.url_de_envio(c) == "https://x.example/openai/images"
+
+
+JIU = Path(__file__).resolve().parents[2] / "modelos" / "jiu-jitsu-bastidores" / "plano_midia.json"
+
+
+def _ate_g2(tmp_path, slug, plano: Path) -> Projeto:
+    p = Projeto.criar(tmp_path, slug, "T", 30, 15, "en-US", "pt-BR")
+    (p.dir / "definicao/roteiro.md").write_text("roteiro")
+    p.aprovar("G1", "Ana", "", {}, PRECOS_PADRAO, "teste")
+    shutil.copy(plano, p.caminho_plano())
+    (p.dir / "plano/pareceres/plano_1.json").write_text("{}")
+    p.aprovar("G2", "Ana", "", {}, PRECOS_PADRAO, "teste")
+    return p
+
+
+def test_g3_dispensado_sem_placas_ancora(tmp_path):
+    p = _ate_g2(tmp_path, "sem-ancora", JIU)
+    s = p.situacao_gate("G3")
+    assert s["status"] == "valido" and s["dispensado"]
+    assert p.situacao_gate("G4")["requisitos_pendentes"] == []
+    assert p.status()["proximo_gate"]["gate"] == "G4"
+    with pytest.raises(ErroGate, match="dispensado"):
+        p.aprovar("G3", "Ana", "", {}, PRECOS_PADRAO, "teste")
+    # mudar o plano invalida o G2 e a dispensa cai junto
+    pl = json.loads(p.caminho_plano().read_text(encoding="utf-8"))
+    pl["versao_plano"] = "outra"
+    p.caminho_plano().write_text(json.dumps(pl), encoding="utf-8")
+    assert p.situacao_gate("G3")["status"] == "pendente"
+    assert "G3" in p.situacao_gate("G4")["requisitos_pendentes"]
+
+
+def test_g3_continua_exigido_com_placas_ancora(tmp_path):
+    p = _ate_g2(tmp_path, "com-ancora", OFICIAL)
+    s = p.situacao_gate("G3")
+    assert s["status"] == "pendente" and not s.get("dispensado")

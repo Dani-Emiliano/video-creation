@@ -10,8 +10,9 @@ Projeto: $ARGUMENTS
 2. Execute a fase correspondente:
    - G1 pendente → siga `/video-novo` a partir do passo 3.
    - G2 → **diretor-midia** escreve e valida o plano → **revisor-video** (etapa `plano`) → peça o G2 mostrando custo estimado e teto.
-   - G3 → (V2: opcional, só se o plano tiver placas-âncora) **engenheiro-producao** fase 3 → **revisor-video** (etapa `placas`) → peça o G3. Sem âncoras, o servidor ainda exige o G3: avise a pessoa.
-   - G4 → **engenheiro-producao** fase 4 (clipes com `video_gerar`, telas e animação) → **revisor-video** (etapa `previa`) → peça o G4.
+   - G3 → (V2: opcional, só se o plano tiver placas-âncora) **engenheiro-producao** fase 3 → **revisor-video** (etapa `placas`) → peça o G3. Sem âncoras no plano aprovado, o servidor marca o G3 como dispensado e o próximo gate já é o G4.
+   - G4 → **engenheiro-producao** fase 4 (clipes: plano `api` → `video_gerar`; plano `manual` → `video_pacote`, a pessoa
+     gera no app e salva em `assets/clipes/brutos/`, depois `video_importar`; telas e animação) → **revisor-video** (etapa `previa`) → peça o G4.
    - G5 → **engenheiro-producao** fase 5 → **revisor-video** (etapa `video_mudo`) → peça o G5.
    - G6 → **engenheiro-producao** roda `voz_audicao` → liste os arquivos para a pessoa ouvir → peça o G6 (ela escolhe a voz no formulário).
    - G7 → **engenheiro-producao** fase 6 (produção da voz + mix) e 7 (`qa_final`) → **revisor-video** (etapa `final`) → peça o G7.

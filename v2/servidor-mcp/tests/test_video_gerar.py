@@ -102,3 +102,83 @@ def test_plano_jiu_jitsu_v2_valida_e_cabe_no_teto():
     assert r["custo"]["total_usd"] < plano["controle"]["teto_custo_usd"]
     n = plano_mod.normalizar(plano)
     assert {c["cena"] for c in n["clipes"]} == {f"C{i}" for i in range(1, 10)}
+
+
+JIU = Path(__file__).resolve().parents[2] / "modelos" / "jiu-jitsu-bastidores" / "plano_midia.json"
+
+
+def _plano_manual() -> dict:
+    plano = json.loads(JIU.read_text(encoding="utf-8"))
+    plano["controle"]["video"]["geracao"] = "manual"
+    plano["controle"]["video"]["app"] = "Grok Imagine (assinatura)"
+    return plano
+
+
+def test_plano_manual_nao_custa_video_e_aceita_duracoes_do_app():
+    plano = _plano_manual()
+    plano["controle"]["video"]["clipes"][0]["duracao_s"] = 10  # fora de (4, 6, 8), mas o app decide
+    r = plano_mod.validar(plano, PRECOS_PADRAO)
+    assert r["ok"], r["erros"]
+    assert r["custo"]["video_usd"] == 0 and r["custo"]["video_geracao"].startswith("manual")
+    plano["controle"]["video"]["clipes"][0]["duracao_s"] = 30
+    assert any("fora da faixa" in e for e in plano_mod.validar(plano, PRECOS_PADRAO)["erros"])
+    plano["controle"]["video"]["geracao"] = "outra"
+    assert any("geracao" in e for e in plano_mod.validar(plano, PRECOS_PADRAO)["erros"])
+
+
+def _clipe_falso(destino: Path, largura: int, altura: int, dur: float) -> None:
+    import subprocess
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=gray:s={largura}x{altura}:d={dur}",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(destino)], check=True)
+
+
+async def test_fluxo_manual_pacote_e_importar(tmp_path, monkeypatch):
+    monkeypatch.setenv("VIDEO_SDLC_RAIZ", str(tmp_path))
+    monkeypatch.setenv("VIDEO_SDLC_MODO", "simulacao")
+    import video_sdlc_v2_mcp.server as s
+    s = importlib.reload(s)
+
+    async def aprovador(ctx, params):
+        return t.ElicitResult(action="accept", content={"aprovar": True, "seu_nome": "Ana", "confirmacao": "manual", "observacao": "ok"})
+
+    async with Client(s.mcp, elicitation_callback=aprovador) as c:
+        await _chamar(c, "projeto_criar", slug="manual", titulo="Manual")
+        d = tmp_path / "manual"
+        (d / "definicao/roteiro.md").write_text("# Roteiro")
+        assert (await _chamar(c, "gate_aprovar", slug="manual", gate="G1", resumo_para_aprovador="r"))["aprovado"]
+        plano = _plano_manual()
+        (d / "plano/plano_midia.json").write_text(json.dumps(plano))
+        assert (await _chamar(c, "video_pacote", slug="manual"))["ok"] is False  # sem G2
+        await _chamar(c, "parecer_registrar", slug="manual", etapa="plano", revisor="Vídeo · Revisor",
+                      veredito="aprovar", riscos=["custo"], recomendacoes=[], resumo="ok")
+        assert (await _chamar(c, "gate_aprovar", slug="manual", gate="G2", resumo_para_aprovador="plano"))["aprovado"]
+
+        r = await _chamar(c, "video_gerar", slug="manual", clipe="V1")
+        assert r["ok"] is False and "MANUAL" in r["mensagem"]
+
+        pac = await _chamar(c, "video_pacote", slug="manual")
+        assert pac["ok"] and pac["custo_usd"] == 0
+        md = (d / "entrega/pacote_video.md").read_text(encoding="utf-8")
+        assert "## V1" in md and "Avoid:" in md and "assets/clipes/brutos/V1_t1.mp4" in md
+        js = json.loads((d / "entrega/pacote_video.json").read_text(encoding="utf-8"))
+        assert len(js["clipes"]) == 9 and js["app"] == "Grok Imagine (assinatura)"
+
+        brutos = d / "assets/clipes/brutos"
+        v1 = plano["controle"]["video"]["clipes"][0]
+        _clipe_falso(brutos / "V1_t1.mp4", 108, 192, v1["duracao_s"])
+        _clipe_falso(brutos / "V2_t1.mp4", 192, 108, 4)          # deitado: proporção errada
+        _clipe_falso(brutos / "V1_t9.mp4", 108, 192, v1["duracao_s"])  # take além do aprovado
+        _clipe_falso(brutos / "V1_t1_gemini.mp4", 108, 192, v1["duracao_s"])  # mesmo clipe em outro app
+        (brutos / "Copilot").mkdir()
+        _clipe_falso(brutos / "Copilot" / "V3_t1.mp4", 108, 192, 4)  # uma subpasta por app
+        (brutos / "registro_manual.csv").write_text("arquivo;app")
+        (brutos / "qualquer.mp4").write_bytes(b"x")
+        imp = await _chamar(c, "video_importar", slug="manual")
+        assert imp["ok"] is False
+        assert {e["clipe"] for e in imp["encontrados"]} == {"V1", "V2", "V3"}
+        assert any(e["provedor"] == "Copilot" and e["arquivo"].endswith("Copilot/V3_t1.mp4") for e in imp["encontrados"])
+        assert "gemini" in {e["provedor"] for e in imp["encontrados"]}
+        assert "V4" in imp["faltando"] and imp["arquivos_fora_do_padrao"] == ["qualquer.mp4"]
+        probs = " | ".join(imp["problemas"])
+        assert "V2_t1.mp4: proporção" in probs and "V1_t9.mp4: take 9" in probs
+        assert (await _chamar(c, "custos_resumo", slug="manual"))["comprometido_usd"] == 0

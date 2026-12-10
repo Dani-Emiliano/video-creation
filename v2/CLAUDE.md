@@ -14,7 +14,11 @@ e é a única porta para serviços pagos. Processo base: `../docs/processo-sdlc.
    de custo e a trava de idempotência. Nunca chame APIs do Azure ou do Gemini direto, nem peça/leia tokens ou chaves.
 5. **Trava de idempotência ou "resultado INCERTO" = pare.** Avise a pessoa; a chamada anterior pode ter sido cobrada.
 6. **Mudou prompt, take, duração, tamanho ou cena?** Edite o plano, valide e peça o G2 de novo.
-7. **Vídeo:** o caminho principal é texto para vídeo (Veo), sem fase de imagens. Placas são âncoras opcionais
+7. **Vídeo:** o caminho principal é texto para vídeo, sem fase de imagens. Dois fluxos, escolhidos no plano
+   (`controle.video.geracao`) e aprovados no G2: `api` (o servidor gera pelo Veo com `video_gerar`, pago) ou `manual`
+   (`video_pacote` entrega os prompts para a pessoa gerar no app de vídeo da assinatura, sem custo de API; ela salva os
+   arquivos em `assets/clipes/brutos/<clipe>_t<take>.mp4` e `video_importar` confere). Nunca gere vídeo por outro MCP
+   ou API fora do `video-sdlc-v2`. Placas são âncoras opcionais
    (`placa_inicial` do clipe), só se o teste de consistência mostrar que a personagem varia entre clipes.
    Telas, legendas e montagem continuam em Python + ffmpeg (ADR-001). 3D/Blender só com nova ADR aprovada.
 8. Números no vídeo são ilustrativos e os créditos dizem isso.
@@ -31,7 +35,8 @@ e é a única porta para serviços pagos. Processo base: `../docs/processo-sdlc.
 | 6 Voz | engenheiro-producao | `assets/audio/audicao/` | G6 voz escolhida |
 | 7 Revisão final | engenheiro-producao → revisor-video | `renders/final/` + `qa/relatorio_qa.json` | G7 versão final |
 
-\* Limitação conhecida: o servidor ainda exige o G3 na sequência. Sem âncoras, avise a pessoa em vez de inventar placas.
+\* Sem âncoras no plano aprovado (nenhuma placa com takes e nenhum clipe com `placa_inicial`), o servidor marca o G3 como
+dispensado (`status: valido`, `dispensado: true`) e libera a fase 4. Nunca invente placas só para passar pelo G3.
 
 Comandos: `/video-novo`, `/video-avancar`, `/video-gate`, `/video-status`. Receitas técnicas: skill `video-realista`.
 
