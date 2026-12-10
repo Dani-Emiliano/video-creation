@@ -64,6 +64,9 @@ PYTHONPATH=src python -m pytest -q    # 31 testes, modo simulação
 
 ### Claude Code na V2
 
+**`.env`:** o Claude Code não carrega `.env`. O servidor da V2 lê o `v2/.env` sozinho ao iniciar (sem sobrescrever variáveis já definidas no terminal
+e sem imprimir valores). Depois de editar o `.env`, reconecte o servidor (`/mcp` no Claude Code) ou reabra o `claude`.
+
 Abra o Claude Code **dentro de `v2/`** (`cd v2 && claude`). Ele lê `v2/.mcp.json` (servidor `video-sdlc-v2`), `v2/CLAUDE.md` e
 `v2/.claude/` (agentes, comandos, skill e permissões com o prefixo `mcp__video-sdlc-v2__*`), e usa o hook de `v2/scripts/hooks/`,
 que bloqueia aprovação de gates e edição de `.sdlc/` pelos agentes. Os projetos ficam em `v2/projetos/`.
