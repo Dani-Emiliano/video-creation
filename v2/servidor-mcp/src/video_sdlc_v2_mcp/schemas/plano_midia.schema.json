@@ -1,0 +1,286 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Plano de mídia de vídeo realista (formato oficial)",
+ "description": "Plano por cenas mais o bloco 'controle', que traz em números o que o servidor precisa para travar custo. Campos extras são aceitos.",
+ "type": "object",
+ "required": [
+  "versao_plano",
+  "controle",
+  "especificacoes_gerais",
+  "plano_midia"
+ ],
+ "properties": {
+  "versao_plano": {
+   "type": "string",
+   "minLength": 1
+  },
+  "controle": {
+   "type": "object",
+   "required": [
+    "projeto",
+    "teto_custo_usd",
+    "imagem",
+    "takes_por_placa"
+   ],
+   "properties": {
+    "projeto": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "teto_custo_usd": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Teto total em dólares (imagens + voz). Aprovado no Gate 2."
+    },
+    "imagem": {
+     "type": "object",
+     "required": [
+      "largura",
+      "altura"
+     ],
+     "properties": {
+      "largura": {
+       "type": "integer",
+       "minimum": 256
+      },
+      "altura": {
+       "type": "integer",
+       "minimum": 256
+      },
+      "max_palavras_prompt": {
+       "type": "integer",
+       "minimum": 10
+      }
+     }
+    },
+    "takes_por_placa": {
+     "type": "object",
+     "description": "Quantas imagens cada placa pode gerar, refações incluídas. 0 = não gerar por enquanto.",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 12
+     }
+    },
+    "seeds": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer"
+     }
+    },
+    "blocos_por_placa": {
+     "type": "object",
+     "description": "Blocos de blocos_fixos_continuidade que têm de aparecer palavra por palavra no prompt de cada placa.",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "voz": {
+     "type": "object",
+     "properties": {
+      "idioma": {
+       "type": "string"
+      },
+      "vozes_audicao": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "cenas_audicao": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "Cenas cujas falas formam a frase de audição."
+      }
+     }
+    },
+    "creditos": {
+     "type": "string"
+    }
+   }
+  },
+  "especificacoes_gerais": {
+   "type": "object",
+   "required": [
+    "resolucao",
+    "fps"
+   ],
+   "properties": {
+    "resolucao": {
+     "type": "string",
+     "pattern": "^[0-9]+x[0-9]+$"
+    },
+    "fps": {
+     "type": "integer",
+     "enum": [
+      24,
+      25,
+      30,
+      50,
+      60
+     ]
+    },
+    "paleta": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+     }
+    },
+    "caixas_globais_px": {
+     "type": "object"
+    }
+   }
+  },
+  "blocos_fixos_continuidade": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "geracao_flux": {
+   "type": "object",
+   "properties": {
+    "placas": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "id"
+      ],
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+$"
+       },
+       "grupo_continuidade": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "audio_geral": {
+   "type": "object"
+  },
+  "legendas": {
+   "type": "object",
+   "properties": {
+    "srt": {
+     "type": "string"
+    },
+    "queimada_na_imagem": {
+     "type": "boolean"
+    }
+   }
+  },
+  "plano_midia": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "id_cena",
+     "inicio_s",
+     "fim_s",
+     "descricao_visual",
+     "recursos"
+    ],
+    "properties": {
+     "id_cena": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+     },
+     "inicio_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "fim_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "duracao_segundos": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "descricao_visual": {
+      "type": "string"
+     },
+     "texto_na_tela": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "recursos": {
+      "type": "object",
+      "properties": {
+       "placas_flux": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "id"
+         ],
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "prompt_en": {
+           "type": "string"
+          },
+          "reuso": {
+           "type": "boolean"
+          },
+          "palavras": {
+           "type": "integer"
+          }
+         }
+        }
+       },
+       "caixas_layout_px": {
+        "type": "object"
+       },
+       "timeline": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "audio": {
+      "type": "object",
+      "properties": {
+       "fala": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "inicio_fala_s": {
+        "type": "number",
+        "minimum": 0
+       },
+       "legenda_pt": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "legenda_exibida": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

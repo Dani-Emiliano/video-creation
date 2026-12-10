@@ -9,7 +9,7 @@ import re
 import sys
 
 PROIBIDO_CMD = re.compile(
-    r"video-sdlc-aprovar|aprovar_cli|\.sdlc[/\\]"
+    r"video-sdlc(?:-v2)?-aprovar|aprovar_cli|\.sdlc[/\\]"
     r"|--aprovar-gasto|aprovacoes_gasto\.json|registro_recursos\.json\.lock"
     r"|(?:>|Set-Content|Out-File|Remove-Item|\brm\b|\bdel\b|\bmv\b|Move-Item).*registro_recursos\.json",
     re.I,

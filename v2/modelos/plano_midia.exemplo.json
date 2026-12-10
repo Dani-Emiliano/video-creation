@@ -1,0 +1,551 @@
+{
+  "_nota": "Exemplo fictício do formato oficial do plano de mídia. A empresa, o aplicativo e os números são inventados. | V2: bloco controle.video acrescentado (clipes gerados pelo Gemini API / Veo).",
+  "versao_plano": "plano-midia-exemplo-v1",
+  "controle": {
+    "projeto": "video_exemplo",
+    "teto_custo_usd": 15,
+    "imagem": {
+      "largura": 2048,
+      "altura": 1152,
+      "max_palavras_prompt": 85
+    },
+    "takes_por_placa": {
+      "P01": 3,
+      "P02": 3,
+      "P04": 4,
+      "P05": 5,
+      "P05b": 3
+    },
+    "blocos_por_placa": {
+      "P01": [
+        "central",
+        "analista"
+      ],
+      "P02": [
+        "central",
+        "analista"
+      ],
+      "P04": [
+        "tecnico"
+      ],
+      "P05": [
+        "tecnico",
+        "campo"
+      ],
+      "P05b": [
+        "campo"
+      ]
+    },
+    "voz": {
+      "idioma": "en-US",
+      "vozes_audicao": [
+        "en-US-Ava:DragonHDLatestNeural",
+        "en-US-Emma:DragonHDLatestNeural",
+        "en-US-Aria:DragonHDLatestNeural"
+      ],
+      "cenas_audicao": [
+        "c02",
+        "c04"
+      ]
+    },
+    "video": {
+      "resolucao": "1080p",
+      "proporcao": "16:9",
+      "clipes": [
+        {
+          "id": "V01",
+          "cena": "c02",
+          "prompt": "Slow push-in on a analyst at a desk, cinematic, no text, no logos",
+          "placa_inicial": "P01",
+          "duracao_s": 8,
+          "takes": 2,
+          "seed": 100
+        },
+        {
+          "id": "V02",
+          "cena": "c04",
+          "prompt": "Technician walking through a server room, handheld, no text, no logos",
+          "duracao_s": 6,
+          "takes": 1
+        }
+      ]
+    }
+  },
+  "especificacoes_gerais": {
+    "formato": "16:9",
+    "resolucao": "1920x1080",
+    "fps": 30,
+    "mapa_de_quadros_30fps": {
+      "c01": [
+        1,
+        114
+      ],
+      "c02": [
+        115,
+        303
+      ],
+      "c03": [
+        304,
+        423
+      ],
+      "c04": [
+        424,
+        588
+      ],
+      "c05": [
+        589,
+        708
+      ],
+      "c06": [
+        709,
+        798
+      ],
+      "c07": [
+        799,
+        900
+      ]
+    },
+    "regra_de_tamanho": "Textos-chave das telas com 32 px ou mais no quadro final; texto vermelho ou vinho só com 40 px ou mais.",
+    "paleta": {
+      "vermelho": "#c8102e",
+      "vinho": "#8e1730",
+      "grafite": "#242429",
+      "areia": "#f6f5f4",
+      "verde": "#2e7d4f"
+    },
+    "tipografia": "Legenda em semibold de 44 px; textos na tela de 48 a 56 px.",
+    "caixas_globais_px": {
+      "margem_segura": {
+        "x": [
+          96,
+          1824
+        ],
+        "y": [
+          54,
+          1026
+        ]
+      },
+      "faixa_legenda": {
+        "x": [
+          240,
+          1680
+        ],
+        "y": [
+          860,
+          1000
+        ]
+      }
+    },
+    "idiomas": "Locução en-US, legenda pt-BR queimada na imagem (exceto c07)."
+  },
+  "blocos_fixos_continuidade": {
+    "central": "modern solar operations control room, soft natural daylight from the left, light gray and white interior",
+    "analista": "A woman in her late 30s with shoulder-length dark brown hair and a charcoal blazer, seen from behind",
+    "tecnico": "A man in his early 40s with short black hair, a neatly trimmed beard and a dark graphite polo shirt without logos",
+    "campo": "solar farm service yard, overcast light, rows of plain unbranded solar panels",
+    "negativo": "No text, no lettering, no logos, no signage.",
+    "uso": "Os blocos são copiados palavra por palavra: central e analista em P01 e P02; tecnico em P04 e P05; campo em P05 e P05b; negativo em todas."
+  },
+  "geracao_flux": {
+    "modelo": "FLUX.2-pro (Azure AI Foundry)",
+    "placas": [
+      {
+        "id": "P01",
+        "grupo_continuidade": "central_analista"
+      },
+      {
+        "id": "P02",
+        "grupo_continuidade": "central_analista"
+      },
+      {
+        "id": "P04",
+        "grupo_continuidade": "tecnico"
+      },
+      {
+        "id": "P05",
+        "grupo_continuidade": "tecnico"
+      },
+      {
+        "id": "P05b",
+        "grupo_continuidade": "campo"
+      }
+    ]
+  },
+  "audio_geral": {
+    "locucao": {
+      "formato": "WAV 48 kHz, 16 bits, mono, um arquivo por cena"
+    },
+    "mixagem": "-16 LUFS e -1 dBTP"
+  },
+  "legendas": {
+    "queimada_na_imagem": true,
+    "omitida": "c07",
+    "srt": "1\n00:00:00,000 --> 00:00:03,800\nDoze mil painéis solares.\nPor onde começar?\n\n2\n00:00:03,800 --> 00:00:10,100\nO painel de manutenção prioriza o que\nimporta, com o motivo de cada prioridade.\n\n3\n00:00:10,100 --> 00:00:14,100\nA central envia a próxima ação\npelo app Campo.\n\n4\n00:00:14,100 --> 00:00:19,600\nO técnico recebe a ação pronta:\ninspeção ou troca de painel.\n\n5\n00:00:19,600 --> 00:00:23,600\nEle visita o local e conclui o reparo.\n\n6\n00:00:23,600 --> 00:00:26,600\nA central acompanha cada reparo no funil.\n"
+  },
+  "plano_midia": [
+    {
+      "id_cena": "c01",
+      "inicio_s": 0.0,
+      "fim_s": 3.8,
+      "duracao_segundos": 3.8,
+      "quadros_30fps": {
+        "inicio": 1,
+        "fim": 114,
+        "total": 114
+      },
+      "tipo_midia": "clipe_realista",
+      "descricao_visual": "Abertura: analista de costas diante do monitor, cartões genéricos flutuando ao redor.",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "P01",
+            "palavras": 70,
+            "prompt_en": "Photorealistic wide shot, modern solar operations control room, soft natural daylight from the left, light gray and white interior. A woman in her late 30s with shoulder-length dark brown hair and a charcoal blazer, seen from behind, standing at the left third. A large wall monitor at right center, facing camera, uniform solid black, all four corners visible. Documentary photography, 35mm lens. No text, no lettering, no logos, no signage."
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C01": {
+            "x": 96,
+            "y": 60,
+            "w": 1040,
+            "h": 192
+          },
+          "analista": {
+            "x": 96,
+            "y": 480,
+            "w": 660,
+            "h": 600
+          }
+        },
+        "camera": "Push-in de 100% para 104%.",
+        "timeline": [
+          "0,00: placa e cartões genéricos",
+          "0,30: primeira linha do texto",
+          "1,60: segunda linha do texto",
+          "3,20–3,80: cartões convergem para o monitor"
+        ]
+      },
+      "audio": {
+        "fala": "Twelve thousand solar panels. Where to start?",
+        "arquivo_vo": "assets/audio/vo/c01_vo_en.wav",
+        "inicio_fala_s": 0.3,
+        "legenda_pt": "Doze mil painéis solares. Por onde começar?",
+        "legenda_exibida": true
+      },
+      "texto_na_tela": "12 mil painéis conectados\nPor onde começar?"
+    },
+    {
+      "id_cena": "c02",
+      "inicio_s": 3.8,
+      "fim_s": 10.1,
+      "duracao_segundos": 6.3,
+      "quadros_30fps": {
+        "inicio": 115,
+        "fim": 303,
+        "total": 189
+      },
+      "tipo_midia": "clipe_realista",
+      "descricao_visual": "Close no monitor: o painel de manutenção ordena os alertas e mostra o motivo do primeiro.",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "P02",
+            "palavras": 74,
+            "prompt_en": "Photorealistic over-the-shoulder shot, modern solar operations control room, soft natural daylight from the left, light gray and white interior. A woman in her late 30s with shoulder-length dark brown hair and a charcoal blazer, seen from behind, at the lower left edge. A desktop monitor filling the right half of the frame, facing camera within 20 degrees, uniform solid black, all four corners visible. 50mm lens. No text, no lettering, no logos, no signage."
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C02": {
+            "x": 96,
+            "y": 56,
+            "w": 1170,
+            "h": 94
+          },
+          "tela_monitor": {
+            "x": 740,
+            "y": 180,
+            "w": 1100,
+            "h": 620
+          }
+        },
+        "camera": "Push-in de 100% para 103%.",
+        "timeline": [
+          "3,80–4,00: dissolve de P01",
+          "4,00–5,00: fila de alertas",
+          "4,10–8,00: texto na tela",
+          "5,30–6,30: item 1 expande",
+          "8,10–8,60: zoom de 1,5× na interface",
+          "8,60–10,10: leitura"
+        ]
+      },
+      "audio": {
+        "fala": "The maintenance panel ranks what matters, with the reason for each priority.",
+        "arquivo_vo": "assets/audio/vo/c02_vo_en.wav",
+        "inicio_fala_s": 3.95,
+        "legenda_pt": "O painel de manutenção prioriza o que importa, com o motivo de cada prioridade.",
+        "legenda_exibida": true
+      },
+      "texto_na_tela": "Painel Aurora · Do alerta ao reparo"
+    },
+    {
+      "id_cena": "c03",
+      "inicio_s": 10.1,
+      "fim_s": 14.1,
+      "duracao_segundos": 4.0,
+      "quadros_30fps": {
+        "inicio": 304,
+        "fim": 423,
+        "total": 120
+      },
+      "tipo_midia": "clipe_realista",
+      "descricao_visual": "O cursor clica em enviar; um cartão sai do painel e viaja até a próxima cena.",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "P02",
+            "reuso": true
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C03": {
+            "x": 96,
+            "y": 56,
+            "w": 720,
+            "h": 94
+          },
+          "tela_monitor": {
+            "x": 740,
+            "y": 180,
+            "w": 1100,
+            "h": 620
+          }
+        },
+        "camera": "Recuo de 103% para 100%.",
+        "timeline": [
+          "10,10–10,30: botão de envio aparece",
+          "11,00: clique",
+          "11,40–13,40: cartão percorre a linha",
+          "13,40–14,10: transição até a notificação"
+        ]
+      },
+      "audio": {
+        "fala": "The center sends the next action through the Campo app.",
+        "arquivo_vo": "assets/audio/vo/c03_vo_en.wav",
+        "inicio_fala_s": 10.25,
+        "legenda_pt": "A central envia a próxima ação pelo app Campo.",
+        "legenda_exibida": true
+      },
+      "texto_na_tela": "Envio pelo app Campo"
+    },
+    {
+      "id_cena": "c04",
+      "inicio_s": 14.1,
+      "fim_s": 19.6,
+      "duracao_segundos": 5.5,
+      "quadros_30fps": {
+        "inicio": 424,
+        "fim": 588,
+        "total": 165
+      },
+      "tipo_midia": "clipe_realista",
+      "descricao_visual": "Escritório de campo, sobre o ombro do técnico. O notebook mostra o app Campo e a ação recomendada.",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "P04",
+            "palavras": 70,
+            "prompt_en": "Photorealistic over-the-shoulder shot, small field service office, warm neutral tones. A man in his early 40s with short black hair, a neatly trimmed beard and a dark graphite polo shirt without logos, seen from behind at the lower left edge. An open laptop at right center, screen over half the frame width, uniform solid black, all four corners visible, hands beside it. No text, no lettering, no logos, no signage."
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C04": {
+            "x": 96,
+            "y": 60,
+            "w": 640,
+            "h": 170
+          },
+          "tela_notebook": {
+            "x": 800,
+            "y": 150,
+            "w": 1000,
+            "h": 640
+          },
+          "notificacao": "Nominal: x 1268–1736, y 306–384"
+        },
+        "camera": "Push-in de 100% para 104%.",
+        "timeline": [
+          "14,10: E0 com rótulo e notificação",
+          "14,40: texto na tela",
+          "14,60–15,60: E1 → E2",
+          "15,60–19,60: leitura estável"
+        ]
+      },
+      "audio": {
+        "fala": "The technician gets a ready-made action: inspection or panel replacement.",
+        "arquivo_vo": "assets/audio/vo/c04_vo_en.wav",
+        "inicio_fala_s": 14.25,
+        "legenda_pt": "O técnico recebe a ação pronta: inspeção ou troca de painel.",
+        "legenda_exibida": true
+      },
+      "texto_na_tela": "Técnico de campo\nPróxima ação pronta"
+    },
+    {
+      "id_cena": "c05",
+      "inicio_s": 19.6,
+      "fim_s": 23.6,
+      "duracao_segundos": 4.0,
+      "quadros_30fps": {
+        "inicio": 589,
+        "fim": 708,
+        "total": 120
+      },
+      "tipo_midia": "clipe_realista",
+      "descricao_visual": "No pátio da usina, o técnico confirma o reparo no tablet.",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "P05",
+            "palavras": 73,
+            "prompt_en": "Photorealistic close over-the-shoulder shot, solar farm service yard, overcast light, rows of plain unbranded solar panels. A man in his early 40s with short black hair, a neatly trimmed beard and a dark graphite polo shirt without logos, only nape and shoulder visible at left. He holds a tablet at center, screen facing camera, uniform solid black, all four corners visible, fingers on bezel only. No text, no lettering, no logos, no signage."
+          },
+          {
+            "id": "P05b",
+            "palavras": 37,
+            "prompt_en": "Photorealistic wide shot, solar farm service yard, overcast light, rows of plain unbranded solar panels, a service van parked at right, no people, calm horizon, 35mm lens, documentary photography. No text, no lettering, no logos, no signage."
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C05": {
+            "x": 96,
+            "y": 56,
+            "w": 640,
+            "h": 94
+          },
+          "tela_tablet": {
+            "x": 700,
+            "y": 250,
+            "w": 700,
+            "h": 500
+          }
+        },
+        "camera": "Aproximação até o zoom de leitura.",
+        "timeline": [
+          "19,60: E0",
+          "19,90: texto na tela",
+          "21,10–21,40: E1",
+          "21,40–23,60: leitura estável"
+        ]
+      },
+      "audio": {
+        "fala": "He visits the site and closes the repair.",
+        "arquivo_vo": "assets/audio/vo/c05_vo_en.wav",
+        "inicio_fala_s": 19.75,
+        "legenda_pt": "Ele visita o local e conclui o reparo.",
+        "legenda_exibida": true
+      },
+      "texto_na_tela": "Do aviso ao reparo"
+    },
+    {
+      "id_cena": "c06",
+      "inicio_s": 23.6,
+      "fim_s": 26.6,
+      "duracao_segundos": 3.0,
+      "quadros_30fps": {
+        "inicio": 709,
+        "fim": 798,
+        "total": 90
+      },
+      "tipo_midia": "clipe_realista",
+      "descricao_visual": "Funil sobre a placa escurecida: um marcador avança de alerta até reparo concluído.",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "P02",
+            "reuso": true
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C06": {
+            "x": 96,
+            "y": 56,
+            "w": 1100,
+            "h": 94
+          },
+          "funil": {
+            "x": 260,
+            "y": 190,
+            "w": 1400,
+            "h": 610
+          }
+        },
+        "camera": "Recuo de 105% para 100%.",
+        "timeline": [
+          "23,60–23,90: funil aparece",
+          "24,00–24,90: marcador avança três etapas",
+          "24,90–26,60: leitura"
+        ]
+      },
+      "audio": {
+        "fala": "The center tracks every repair.",
+        "arquivo_vo": "assets/audio/vo/c06_vo_en.wav",
+        "inicio_fala_s": 23.75,
+        "legenda_pt": "A central acompanha cada reparo no funil.",
+        "legenda_exibida": true
+      },
+      "texto_na_tela": "Funil: alerta → reparo concluído"
+    },
+    {
+      "id_cena": "c07",
+      "inicio_s": 26.6,
+      "fim_s": 30.0,
+      "duracao_segundos": 3.4,
+      "quadros_30fps": {
+        "inicio": 799,
+        "fim": 900,
+        "total": 102
+      },
+      "tipo_midia": "clipe_realista",
+      "descricao_visual": "Cartela final com as duas placas lado a lado, a frase e o selo de dados ilustrativos.",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "P02",
+            "reuso": true
+          },
+          {
+            "id": "P05b",
+            "reuso": true
+          }
+        ],
+        "caixas_layout_px": {
+          "frase": {
+            "x": 240,
+            "y": 420,
+            "w": 1440,
+            "h": 140
+          },
+          "selo": {
+            "x": 660,
+            "y": 900,
+            "w": 600,
+            "h": 60
+          }
+        },
+        "camera": "Parado a partir de 29,50 s.",
+        "timeline": [
+          "26,60–27,20: linha une as duas metades",
+          "26,90–27,30: frase",
+          "27,30–27,45: selo"
+        ]
+      },
+      "audio": {
+        "fala": "Simpler operations and a clearer view.",
+        "arquivo_vo": "assets/audio/vo/c07_vo_en.wav",
+        "inicio_fala_s": 26.75,
+        "legenda_pt": null,
+        "legenda_exibida": false
+      },
+      "texto_na_tela": "Operação mais simples e uma visão mais clara.\nImagens e dados ilustrativos"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "video-sdlc-v2": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "video_sdlc_v2_mcp"],
+      "env": {
+        "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-./v2/projetos}",
+        "VIDEO_SDLC_MODO": "${VIDEO_SDLC_MODO:-simulacao}",
+        "GEMINI_API_KEY": "${GEMINI_API_KEY:-}",
+        "GEMINI_MODELO_VIDEO": "${GEMINI_MODELO_VIDEO:-veo-3.1-fast-generate-preview}",
+        "AZURE_FLUX_URL": "${AZURE_FLUX_URL:-}",
+        "AZURE_FLUX_FORMATO": "${AZURE_FLUX_FORMATO:-bfl}",
+        "AZURE_FLUX_MODELO": "${AZURE_FLUX_MODELO:-flux-2-pro}",
+        "AZURE_SPEECH_REGIAO": "${AZURE_SPEECH_REGIAO:-}",
+        "AZURE_SPEECH_RESOURCE_ID": "${AZURE_SPEECH_RESOURCE_ID:-}"
+      }
+    }
+  }
+}

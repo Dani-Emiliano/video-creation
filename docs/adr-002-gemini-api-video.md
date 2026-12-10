@@ -2,6 +2,7 @@
 
 - **Status:** proposta (precisa de aprovação da pessoa antes de qualquer código; ver regra 7 do `CLAUDE.md`)
 - **Data:** 2026-12-10
+- **Implementação inicial:** pasta `v2/` (cópia paralela do servidor MCP, sem alterar o original). Ver `v2/README.md`.
 
 ## Contexto
 

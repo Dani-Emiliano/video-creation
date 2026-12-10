@@ -1,0 +1,272 @@
+"""Estado do projeto e máquina de gates do SDLC.
+
+Cada gate aprova um ARTEFATO e guarda o hash dele. Se o artefato mudar depois
+da aprovação, o gate fica "invalidado" e tudo que depende dele volta a ficar
+bloqueado (por exemplo: mexer no plano depois do Gate 2 bloqueia a geração de
+imagens até nova aprovação).
+"""
+from __future__ import annotations
+
+import getpass
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import plano as plano_mod
+from .registro import Registro, agora
+
+RE_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{1,48}$")
+
+PASTAS = [
+    "definicao",
+    "plano/pareceres",
+    "assets/placas/brutas",
+    "assets/placas/aprovadas",
+    "assets/telas",
+    "assets/audio/audicao",
+    "assets/audio/falas",
+    "scripts",
+    "renders/previa",
+    "renders/video_mudo",
+    "renders/final",
+    "qa",
+    ".sdlc",
+]
+
+
+@dataclass(frozen=True)
+class Gate:
+    id: str
+    nome: str
+    fase: str
+    artefato: str  # caminho relativo ao projeto (arquivo ou pasta)
+    requer: tuple[str, ...] = ()
+    dados_obrigatorios: tuple[str, ...] = ()
+    o_que_conferir: tuple[str, ...] = field(default_factory=tuple)
+
+
+GATES: dict[str, Gate] = {
+    g.id: g
+    for g in [
+        Gate("G1", "Roteiro aprovado", "1 · Definição", "definicao/roteiro.md", (),
+             (), ("público e mensagem batem com o briefing", "cenas e tempos cabem na duração", "nada promete dado real")),
+        Gate("G2", "Plano de mídia e teto de custo aprovados", "2 · Planejamento", "plano/plano_midia.json", ("G1",),
+             (), ("plano validado sem erros", "parecer do revisor lido", "teto de custo aceito")),
+        Gate("G3", "Placas (imagens) aprovadas", "3 · Imagens", "assets/placas/aprovadas", ("G2",),
+             (), ("realismo e marca (cores, modelos)", "sem texto solto gerado pela IA", "cor uniforme entre placas")),
+        Gate("G4", "Teste animado aprovado", "4 · Telas e animação", "renders/previa", ("G3",),
+             (), ("texto legível (≥ 30 px em 1080p)", "ritmo e transições", "telas bem encaixadas")),
+        Gate("G5", "Vídeo sem voz aprovado", "5 · Montagem", "renders/video_mudo", ("G4",),
+             (), ("todas as cenas, na ordem e no tempo", "legendas corretas", "créditos 'dados ilustrativos'")),
+        Gate("G6", "Voz escolhida", "6 · Voz", "assets/audio/audicao", ("G5",),
+             ("voz",), ("ouvir as vozes da audição", "pronúncia de siglas e nomes")),
+        Gate("G7", "Versão final aprovada", "7 · Revisão final", "renders/final", ("G6",),
+             (), ("relatório de QA aprovado", "sincronia voz × legenda", "volume confortável")),
+    ]
+}
+
+
+def hash_artefato(caminho: Path) -> str | None:
+    if not caminho.exists():
+        return None
+    h = hashlib.sha256()
+    arquivos = [caminho] if caminho.is_file() else sorted(p for p in caminho.rglob("*") if p.is_file())
+    if not arquivos:
+        return None
+    for arq in arquivos:
+        rel = arq.name if caminho.is_file() else arq.relative_to(caminho).as_posix()
+        h.update(rel.encode())
+        with arq.open("rb") as f:
+            for bloco in iter(lambda: f.read(1 << 20), b""):
+                h.update(bloco)
+    return h.hexdigest()
+
+
+class ErroGate(RuntimeError):
+    pass
+
+
+class Projeto:
+    def __init__(self, raiz: Path, slug: str):
+        if not RE_SLUG.match(slug):
+            raise ValueError("slug inválido: use letras minúsculas, números, '-' ou '_' (2 a 49 caracteres)")
+        self.slug = slug
+        self.dir = (raiz / slug).resolve()
+        if raiz.resolve() not in self.dir.parents:
+            raise ValueError("slug fora da raiz de projetos")
+        self.arq_estado = self.dir / ".sdlc" / "estado.json"
+
+    # ---------- ciclo de vida ----------
+    @classmethod
+    def criar(cls, raiz: Path, slug: str, titulo: str, duracao_s: float, teto_custo_usd: float,
+              idioma_locucao: str, idioma_legenda: str, descricao: str = "") -> "Projeto":
+        p = cls(raiz, slug)
+        if p.arq_estado.exists():
+            raise FileExistsError(f"o projeto '{slug}' já existe")
+        for pasta in PASTAS:
+            (p.dir / pasta).mkdir(parents=True, exist_ok=True)
+        p._salvar({
+            "slug": slug,
+            "titulo": titulo,
+            "descricao": descricao,
+            "criado_em": agora(),
+            "parametros": {
+                "duracao_s": duracao_s,
+                "teto_custo_usd": teto_custo_usd,
+                "idioma_locucao": idioma_locucao,
+                "idioma_legenda": idioma_legenda,
+            },
+            "gates": {},
+            "historico": [{"em": agora(), "evento": "projeto criado"}],
+        })
+        return p
+
+    def existe(self) -> bool:
+        return self.arq_estado.exists()
+
+    def estado(self) -> dict:
+        if not self.existe():
+            raise FileNotFoundError(f"projeto '{self.slug}' não encontrado")
+        return json.loads(self.arq_estado.read_text(encoding="utf-8"))
+
+    def _salvar(self, estado: dict) -> None:
+        self.arq_estado.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.arq_estado.with_suffix(".tmp")
+        tmp.write_text(json.dumps(estado, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(self.arq_estado)
+
+    def registrar_evento(self, evento: str, **extra) -> None:
+        e = self.estado()
+        e["historico"].append({"em": agora(), "evento": evento, **extra})
+        self._salvar(e)
+
+    @property
+    def registro(self) -> Registro:
+        return Registro(self.dir / ".sdlc" / "registro_recursos.json")
+
+    def caminho_plano(self) -> Path:
+        return self.dir / GATES["G2"].artefato
+
+    # ---------- gates ----------
+    def situacao_gate(self, gid: str, _visitados: set | None = None) -> dict:
+        g = GATES[gid]
+        reg = self.estado()["gates"].get(gid)
+        hash_atual = hash_artefato(self.dir / g.artefato)
+        if not reg:
+            status = "pendente"
+        elif reg["hash"] != hash_atual:
+            status = "invalidado"  # artefato mudou depois da aprovação
+        else:
+            status = "aprovado"
+        bloqueios = []
+        for req in g.requer:
+            if self.situacao_gate(req)["status"] != "valido":
+                bloqueios.append(req)
+        valido = status == "aprovado" and not bloqueios
+        return {
+            "gate": gid,
+            "nome": g.nome,
+            "fase": g.fase,
+            "artefato": g.artefato,
+            "status": "valido" if valido else status,
+            "requisitos_pendentes": bloqueios,
+            "registro": reg,
+        }
+
+    def exigir(self, gid: str, para: str) -> None:
+        s = self.situacao_gate(gid)
+        if s["status"] != "valido":
+            raise ErroGate(
+                f"Bloqueado: '{para}' exige o {gid} ({GATES[gid].nome}) válido, mas ele está '{s['status']}'"
+                + (f" e depende de {', '.join(s['requisitos_pendentes'])}" if s["requisitos_pendentes"] else "")
+                + ". Peça a aprovação humana com a ferramenta gate_aprovar."
+            )
+
+    def verificar_pre_aprovacao(self, gid: str, precos: dict) -> dict:
+        """Checagens automáticas antes de mostrar o gate para a pessoa. Lança ErroGate se não der para aprovar."""
+        g = GATES[gid]
+        for req in g.requer:
+            self.exigir(req, f"aprovar {gid}")
+        alvo = self.dir / g.artefato
+        h = hash_artefato(alvo)
+        if h is None:
+            raise ErroGate(f"o artefato do {gid} ainda não existe ou está vazio: {g.artefato}")
+        extra: dict = {}
+        if gid == "G2":
+            res = plano_mod.validar(plano_mod.carregar(alvo), precos)
+            if not res["ok"]:
+                raise ErroGate("o plano de mídia tem erros: " + "; ".join(res["erros"]))
+            pareceres = list((self.dir / "plano/pareceres").glob("*.json"))
+            if not pareceres:
+                raise ErroGate("falta o parecer do revisor em plano/pareceres/*.json")
+            extra = {"avisos": res["avisos"], "custo": res["custo"], "pareceres": [p.name for p in pareceres]}
+        if gid == "G7":
+            qa = self.dir / "qa" / "relatorio_qa.json"
+            if not qa.exists():
+                raise ErroGate("rode a ferramenta qa_final antes do G7")
+            rel = json.loads(qa.read_text(encoding="utf-8"))
+            if not rel.get("ok"):
+                raise ErroGate("o último relatório de QA reprovou: " + "; ".join(rel.get("falhas", [])))
+            if rel.get("hash_final") != h:
+                raise ErroGate("renders/final mudou depois do QA; rode qa_final de novo")
+            extra = {"qa": rel}
+        return {"hash": h, "gate": g, **extra}
+
+    def aprovar(self, gid: str, aprovador: str, observacao: str, dados: dict, precos: dict, canal: str) -> dict:
+        g = GATES[gid]
+        faltando = [d for d in g.dados_obrigatorios if not dados.get(d)]
+        if faltando:
+            raise ErroGate(f"o {gid} exige: {', '.join(faltando)}")
+        if not aprovador.strip():
+            raise ErroGate("informe quem aprova")
+        pre = self.verificar_pre_aprovacao(gid, precos)
+        e = self.estado()
+        e["gates"][gid] = {
+            "hash": pre["hash"],
+            "aprovado_por": aprovador.strip(),
+            "usuario_so": _usuario_so(),
+            "em": agora(),
+            "observacao": observacao,
+            "dados": dados,
+            "canal": canal,
+        }
+        e["historico"].append({"em": agora(), "evento": f"{gid} aprovado", "por": aprovador.strip(), "canal": canal})
+        self._salvar(e)
+        return self.situacao_gate(gid)
+
+    def reprovar(self, gid: str, aprovador: str, observacao: str, canal: str) -> None:
+        e = self.estado()
+        e["gates"].pop(gid, None)
+        e["historico"].append({"em": agora(), "evento": f"{gid} reprovado", "por": aprovador, "observacao": observacao, "canal": canal})
+        self._salvar(e)
+
+    def dados_gate(self, gid: str) -> dict:
+        reg = self.estado()["gates"].get(gid) or {}
+        return reg.get("dados", {})
+
+    def status(self) -> dict:
+        e = self.estado()
+        gates = [self.situacao_gate(gid) for gid in GATES]
+        proximo = next((g for g in gates if g["status"] != "valido"), None)
+        return {
+            "slug": self.slug,
+            "titulo": e["titulo"],
+            "pasta": str(self.dir),
+            "parametros": e["parametros"],
+            "gates": [{k: v for k, v in g.items() if k != "registro"} for g in gates],
+            "proximo_gate": proximo and {"gate": proximo["gate"], "nome": proximo["nome"], "fase": proximo["fase"],
+                                         "artefato_esperado": proximo["artefato"],
+                                         "o_que_conferir": list(GATES[proximo["gate"]].o_que_conferir)},
+            "custos": self.registro.resumo(),
+            "historico_recente": e["historico"][-8:],
+        }
+
+
+def _usuario_so() -> str:
+    try:
+        return getpass.getuser()
+    except Exception:  # pragma: no cover
+        return "desconhecido"
+

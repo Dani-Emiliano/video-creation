@@ -1,0 +1,48 @@
+{
+  "projeto": "video_exemplo",
+  "versao": 3,
+  "duracao_s": 30,
+  "fps": 30,
+  "resolucao": [1920, 1080],
+  "teto_custo_usd": 15,
+  "locucao": {
+    "idioma": "en-US",
+    "voz": null,
+    "vozes_audicao": [
+      "en-US-Ava:DragonHDLatestNeural",
+      "en-US-Emma:DragonHDLatestNeural",
+      "en-US-Aria:DragonHDLatestNeural"
+    ],
+    "frase_audicao": "Forty-five thousand machines. One clear view of what to do next."
+  },
+  "legendas": {"idioma": "pt-BR", "altura_min_px": 32},
+  "placas": [
+    {"id": "P01", "takes": 2, "seed": 101, "largura": 1920, "altura": 1088,
+     "prompt": "Photorealistic aerial view of a large agricultural machinery yard at golden hour, rows of blue tractors and combines, 35mm lens, natural light, documentary style, no text, no logos"},
+    {"id": "P02", "takes": 2, "seed": 201, "largura": 1920, "altura": 1088,
+     "prompt": "Photorealistic modern operations room, analyst looking at a large wall monitor with a blank screen, soft daylight, shallow depth of field, 50mm lens, no text, no logos"},
+    {"id": "P04", "takes": 2, "seed": 401, "largura": 1920, "altura": 1088,
+     "prompt": "Photorealistic dealership service bay, sales consultant holding a tablet with a blank screen facing camera, blue tractor in background, natural light, no text, no logos"},
+    {"id": "P05", "takes": 2, "seed": 501, "largura": 1920, "altura": 1088,
+     "prompt": "Photorealistic farm field at sunrise, consultant and farmer shaking hands next to a blue tractor, candid documentary photography, 85mm lens, no text, no logos"},
+    {"id": "P05b", "takes": 1, "seed": 551, "largura": 1920, "altura": 1088,
+     "prompt": "Photorealistic close-up of a farmer's hand signing a paper contract on a tractor hood, warm morning light, shallow depth of field, no text, no logos"}
+  ],
+  "cenas": [
+    {"id": "c01", "inicio_s": 0, "duracao_s": 4, "placa": "P01", "movimento": "push-in lento 2,5D",
+     "descricao": "45 mil máquinas em campo", "fala": "Forty-five thousand machines in the field.", "legenda": "45 mil máquinas em campo."},
+    {"id": "c02", "inicio_s": 4, "duracao_s": 5, "placa": "P02", "tela": "painel_oportunidades", "dispositivo": "monitor", "movimento": "zoom no monitor",
+     "descricao": "a central prioriza os alertas de manutenção", "fala": "The center ranks the most urgent maintenance alerts.", "legenda": "A central prioriza os alertas mais urgentes."},
+    {"id": "c03", "inicio_s": 9, "duracao_s": 4, "grafismo": "cartao_acao", "movimento": "cartão voando",
+     "descricao": "a ação pronta vai para o app Campo", "fala": "A ready-to-go action goes to app Campo.", "legenda": "A ação pronta vai para o app Campo."},
+    {"id": "c04", "inicio_s": 13, "duracao_s": 4, "placa": "P04", "tela": "dealer_ops", "dispositivo": "tablet", "movimento": "push-in no tablet",
+     "descricao": "o consultor recebe a ação no tablet", "fala": "The consultant gets it on the tablet.", "legenda": "O consultor recebe no tablet."},
+    {"id": "c05", "inicio_s": 17, "duracao_s": 5, "placa": "P05", "movimento": "paralaxe lateral",
+     "descricao": "visita e venda", "fala": "One visit, one conversation, one sale.", "legenda": "Uma visita, uma conversa, uma venda."},
+    {"id": "c06", "inicio_s": 22, "duracao_s": 4, "grafismo": "funil", "tela": "funil", "dispositivo": "monitor",
+     "descricao": "funil de conversão", "fala": "Every step is visible in the funnel.", "legenda": "Cada etapa aparece no funil."},
+    {"id": "c07", "inicio_s": 26, "duracao_s": 4, "placa": "P05b", "movimento": "push-in + fade",
+     "descricao": "fechamento", "fala": "Simpler operations. Clearer view.", "legenda": "Operação mais simples. Visão mais clara."}
+  ],
+  "creditos": "Dados ilustrativos."
+}
