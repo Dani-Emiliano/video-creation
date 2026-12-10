@@ -5,7 +5,7 @@
       "command": "python",
       "args": ["-m", "video_sdlc_v2_mcp"],
       "env": {
-        "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-./v2/projetos}",
+        "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-./projetos}",
         "VIDEO_SDLC_MODO": "${VIDEO_SDLC_MODO:-simulacao}",
         "GEMINI_API_KEY": "${GEMINI_API_KEY:-}",
         "GEMINI_MODELO_VIDEO": "${GEMINI_MODELO_VIDEO:-veo-3.1-fast-generate-preview}",

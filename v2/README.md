@@ -61,7 +61,12 @@ VIDEO_SDLC_RAIZ=../projetos python -m video_sdlc_v2_mcp
 PYTHONPATH=src python -m pytest -q    # 24 testes, modo simulação
 ```
 
-Registro no Claude Code (a partir da raiz do repositório): use `v2/.mcp.json` como modelo.
+### Claude Code na V2
+
+Abra o Claude Code **dentro de `v2/`** (`cd v2 && claude`). Ele lê `v2/.mcp.json` (servidor `video-sdlc-v2`), `v2/CLAUDE.md` e
+`v2/.claude/` (agentes, comandos, skill e permissões com o prefixo `mcp__video-sdlc-v2__*`), e usa o hook de `v2/scripts/hooks/`,
+que bloqueia aprovação de gates e edição de `.sdlc/` pelos agentes. Os projetos ficam em `v2/projetos/`.
+`VIDEO_SDLC_RAIZ` padrão: `./projetos` (relativo a `v2/`).
 
 ## Teste de validação antes de produzir um vídeo inteiro
 
@@ -79,10 +84,6 @@ Teste um clipe com o modelo Lite antes de gastar mais. Em caso de HTTP 400 nada 
 
 ## Ainda não feito
 
-- Agentes, skills e comandos do Claude Code apontam para `mcp__video-sdlc__*`; para usar `video_gerar` com eles,
-  copiar `.claude/` para a V2 trocando o prefixo para `mcp__video-sdlc-v2__*`, e ajustar G3/G4 no `CLAUDE.md` da V2.
 - Fluxo de gates sem imagens: o G3 ainda é um gate obrigatório da sequência G1→G7 e espera a pasta `assets/placas/aprovadas/`.
   Não testei aprovar o G3 com ela vazia; se travar, tornar o G3 opcional ou renomear as fases é trabalho de código.
 - Audição real da voz Azure (ainda só simulada) e, se a pessoa quiser, comparação com a voz do Gemini TTS.
-- O hook `scripts/hooks/guarda_gates.py` na raiz já bloqueia `video-sdlc-v2-aprovar`; se a V2 for aberta como projeto
-  próprio, copie o hook junto.
