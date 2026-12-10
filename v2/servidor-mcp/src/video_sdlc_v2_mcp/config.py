@@ -51,7 +51,35 @@ class Config:
         return self.modo == "real"
 
 
+def _carregar_dotenv() -> list[str]:
+    """Lê um arquivo `.env` (KEY=VALOR) e coloca no ambiente DESTE processo, sem sobrescrever o que já estiver definido
+    e não vazio. O Claude Code não carrega `.env` sozinho (o `.mcp.json` só repassa variáveis do terminal); o servidor lê
+    ele mesmo. Procura `.env` na pasta atual (a v2/, quando o Claude Code abre ali) e na pasta de `VIDEO_SDLC_RAIZ`.
+    Os valores nunca são impressos. Devolve só os NOMES carregados."""
+    raiz = Path(os.environ.get("VIDEO_SDLC_RAIZ", "./projetos")).expanduser()
+    carregadas: list[str] = []
+    vistos: set[Path] = set()
+    for arq in (Path.cwd() / ".env", raiz.resolve().parent / ".env"):
+        arq = arq.resolve()
+        if arq in vistos or not arq.is_file():
+            continue
+        vistos.add(arq)
+        for linha in arq.read_text(encoding="utf-8-sig").splitlines():
+            linha = linha.strip()
+            if not linha or linha.startswith("#") or "=" not in linha:
+                continue
+            nome, _, valor = linha.partition("=")
+            nome, valor = nome.strip().removeprefix("export ").strip(), valor.strip()
+            if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
+                valor = valor[1:-1]
+            if nome and valor and not os.environ.get(nome):
+                os.environ[nome] = valor
+                carregadas.append(nome)
+    return carregadas
+
+
 def carregar() -> Config:
+    _carregar_dotenv()
     raiz = Path(os.environ.get("VIDEO_SDLC_RAIZ", "./projetos")).expanduser().resolve()
     raiz.mkdir(parents=True, exist_ok=True)
     modo = os.environ.get("VIDEO_SDLC_MODO", "simulacao").strip().lower()

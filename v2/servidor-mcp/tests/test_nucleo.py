@@ -230,3 +230,21 @@ def test_g3_continua_exigido_com_placas_ancora(tmp_path):
     p = _ate_g2(tmp_path, "com-ancora", OFICIAL)
     s = p.situacao_gate("G3")
     assert s["status"] == "pendente" and not s.get("dispensado")
+
+
+def test_dotenv_e_lido_sem_sobrescrever_nem_imprimir(tmp_path, monkeypatch, capsys):
+    """O Claude Code não carrega .env: o servidor lê. Variável já definida e não vazia vence; vazia é preenchida."""
+    from video_sdlc_v2_mcp import config
+    (tmp_path / ".env").write_text(
+        "# comentário\nGEMINI_API_KEY=\"chave-falsa-123\"\nVOZ_PROVEDOR=gemini\nVIDEO_SDLC_MODO=real\nexport GEMINI_MODELO_VIDEO='lite-x'\n",
+        encoding="utf-8-sig")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VIDEO_SDLC_RAIZ", str(tmp_path / "projetos"))
+    monkeypatch.setenv("GEMINI_API_KEY", "")           # como o .mcp.json repassa variáveis não definidas
+    monkeypatch.setenv("VIDEO_SDLC_MODO", "simulacao")  # já definida: não pode ser sobrescrita
+    monkeypatch.delenv("VOZ_PROVEDOR", raising=False)
+    monkeypatch.delenv("GEMINI_MODELO_VIDEO", raising=False)
+    cfg = config.carregar()
+    assert cfg.gemini_chave == "chave-falsa-123" and cfg.voz_provedor == "gemini"
+    assert cfg.gemini_modelo_video == "lite-x" and cfg.modo == "simulacao"
+    assert "chave-falsa" not in capsys.readouterr().out and "chave-falsa" not in repr(cfg)
