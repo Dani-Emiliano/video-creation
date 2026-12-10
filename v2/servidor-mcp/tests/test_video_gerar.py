@@ -181,4 +181,26 @@ async def test_fluxo_manual_pacote_e_importar(tmp_path, monkeypatch):
         assert "V4" in imp["faltando"] and imp["arquivos_fora_do_padrao"] == ["qualquer.mp4"]
         probs = " | ".join(imp["problemas"])
         assert "V2_t1.mp4: proporção" in probs and "V1_t9.mp4: take 9" in probs
+        assert not any("V2_t1.mp4" in x for x in imp["avisos"])  # proporção errada já é problema
+        assert any("V1_t1.mp4: 108x192 abaixo de" in x for x in imp["avisos"])
         assert (await _chamar(c, "custos_resumo", slug="manual"))["comprometido_usd"] == 0
+
+
+def test_g4_protege_os_clipes_aprovados(tmp_path):
+    """Trocar um clipe em assets/clipes/aprovados depois do G4 invalida o gate; aprovações antigas não mudam."""
+    from video_sdlc_v2_mcp.projeto import Projeto, hash_artefato
+    p = Projeto.criar(tmp_path, "clipes", "Clipes", 30, 15, "en-US", "pt-BR")
+    (p.dir / "renders/previa/previa.mp4").write_bytes(b"previa")
+    aprov = p.dir / "assets/clipes/aprovados"
+    aprov.mkdir(parents=True)
+    (aprov / "V1.mp4").write_bytes(b"take 1")
+    e = p.estado()
+    e["gates"]["G4"] = {"hash": hash_artefato(p.dir / "renders/previa"),
+                        "hash_extras": {"assets/clipes/aprovados": hash_artefato(aprov)}}
+    p._salvar(e)
+    assert p.situacao_gate("G4")["status"] != "invalidado"
+    (aprov / "V1.mp4").write_bytes(b"take 2")
+    assert p.situacao_gate("G4")["status"] == "invalidado"
+    e["gates"]["G4"].pop("hash_extras")  # aprovação feita antes desta proteção existir
+    p._salvar(e)
+    assert p.situacao_gate("G4")["status"] != "invalidado"

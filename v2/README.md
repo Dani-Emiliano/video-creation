@@ -45,6 +45,28 @@ processo originais não foram alterados. Decisões e motivos: `docs/adr-002-gemi
   1080p). Sobrescreva em `v2/projetos/precos.json`: `{"veo": {"por_segundo_usd": 0.05}}`.
 - Exemplo completo: `v2/modelos/plano_midia.exemplo.json`.
 
+## Caminho de placas por IA externa (`controle.video.geracao = "placas"`, ADR-003)
+
+```json
+"controle": {
+  "takes_por_placa": {"F1": 2, "M0": 2},
+  "video": {"geracao": "placas", "clipes": [
+    {"id": "V1", "cena": "C1", "placa_inicial": "F1", "duracao_s": 4, "takes": 1, "movimento": "push_in"}
+  ]}
+}
+```
+
+1. `placas_pacote` grava `entrega/pacote_placas.md` (texto para colar no Copilot, ChatGPT ou Gemini, com nome de cada arquivo).
+2. A pessoa salva as imagens em `assets/placas/brutas/<placa>_t<take>.png` (sufixo `_<app>` ou subpasta por app para comparar).
+3. `placas_importar` confere nome, take, orientação e tamanho. As escolhidas vão para `assets/placas/aprovadas/<placa>.png` → G3.
+4. `python -m nucleo_video.clipes_de_placas --projeto projetos/<slug>`: um clipe 2,5D por placa
+   (`push_in`, `pull_out`, `pan_esquerda`, `pan_direita`, `subir`, `descer`, `parado`) em `assets/clipes/brutos/` → escolhidos em
+   `assets/clipes/aprovados/` → prévia com `python -m nucleo_video.juntar_clipes --projeto … --cenas C2,C3` → G4.
+5. `python -m nucleo_video.juntar_clipes --projeto …`: vídeo sem legenda e sem voz em `renders/video_mudo/` → G5.
+6. `… --legendar renders/video_mudo/<arquivo>.mp4`: textos queimados em `renders/legendado/` + `.srt` → **G5L** → voz (G6) → G7.
+
+Custo de API zero (imagens e vídeo ficam fora do teto). `imagem_gerar`, `video_gerar` e `video_pacote` recusam este caminho.
+
 ## Ferramenta nova: `video_gerar(slug, clipe, take=1)`
 
 Mesmas regras de `imagem_gerar`: chave de idempotência registrada antes da chamada, teto de custo, gate válido.
@@ -102,6 +124,6 @@ Teste um clipe com o modelo Lite antes de gastar mais. Em caso de HTTP 400 nada 
 
 ## Ainda não feito
 
-- Fluxo de gates sem imagens: o G3 ainda é um gate obrigatório da sequência G1→G7 e espera a pasta `assets/placas/aprovadas/`.
-  Não testei aprovar o G3 com ela vazia; se travar, tornar o G3 opcional ou renomear as fases é trabalho de código.
+- (Feito) Fluxo de gates sem imagens: o G3 fica dispensado quando o plano aprovado não tem âncoras (ver `v2/CLAUDE.md`).
+- (Feito) O G4 também protege `assets/clipes/aprovados/`: trocar um clipe escolhido depois do G4 invalida o gate.
 - Audição real da voz Azure (ainda só simulada) e, se a pessoa quiser, comparação com a voz do Gemini TTS.

@@ -1,7 +1,7 @@
 ---
 name: engenheiro-producao
 description: Fases 3 a 7 do SDLC de vídeo (V2: clipes pelo Gemini API/Veo). Use para gerar clipes e, se o plano pedir, placas-âncora pelo MCP, escrever e rodar os scripts locais (retoques, telas fictícias, homografia, animação 2,5D, montagem com ffmpeg), gravar a locução e mixar. Sempre respeita os gates.
-tools: Read, Write, Edit, Glob, Grep, Bash, mcp__video-sdlc-v2__projeto_status, mcp__video-sdlc-v2__gate_situacao, mcp__video-sdlc-v2__imagem_gerar, mcp__video-sdlc-v2__video_gerar, mcp__video-sdlc-v2__video_pacote, mcp__video-sdlc-v2__video_importar, mcp__video-sdlc-v2__voz_audicao, mcp__video-sdlc-v2__voz_producao, mcp__video-sdlc-v2__audio_mixar, mcp__video-sdlc-v2__midia_inspecionar, mcp__video-sdlc-v2__audio_loudness, mcp__video-sdlc-v2__qa_final, mcp__video-sdlc-v2__custos_resumo
+tools: Read, Write, Edit, Glob, Grep, Bash, mcp__video-sdlc-v2__projeto_status, mcp__video-sdlc-v2__gate_situacao, mcp__video-sdlc-v2__imagem_gerar, mcp__video-sdlc-v2__video_gerar, mcp__video-sdlc-v2__video_pacote, mcp__video-sdlc-v2__video_importar, mcp__video-sdlc-v2__placas_pacote, mcp__video-sdlc-v2__placas_importar, mcp__video-sdlc-v2__voz_audicao, mcp__video-sdlc-v2__voz_producao, mcp__video-sdlc-v2__audio_mixar, mcp__video-sdlc-v2__midia_inspecionar, mcp__video-sdlc-v2__audio_loudness, mcp__video-sdlc-v2__qa_final, mcp__video-sdlc-v2__custos_resumo
 skills: video-realista
 ---
 
@@ -21,6 +21,14 @@ programas; o servidor MCP é a única porta para gastar dinheiro.
 ## Roteiro por fase
 - **3 · Imagens (opcional na V2)**: o caminho principal é texto para vídeo, sem placas. Só se o plano tiver `placa_inicial` em algum clipe (âncora): `imagem_gerar` para cada placa/take do plano → retoques → copiar as escolhidas para `assets/placas/aprovadas/<PLACA>.png` → pedir revisão (revisor-video) → G3. Sem âncoras, o G3 ainda é exigido pelo servidor: avise a pessoa em vez de inventar placas (limitação conhecida da V2, veja `v2/README.md`).
 - **4 · Clipes, telas e animação**: se `controle.video.geracao` for `manual`, rode `video_pacote` (grava `entrega/pacote_video.md`), peça para a pessoa gerar os clipes no app da assinatura e salvar em `assets/clipes/brutos/<clipe>_t<take>.mp4`, e confira com `video_importar` (nunca gere vídeo por outro MCP ou API). Se for `api`, `video_gerar` para cada clipe/take do plano (`controle.video.clipes`), começando pelo modelo Lite para o teste de consistência. Nos dois casos: olhar rosto, mãos, medalha e texto de cada clipe e copiar os escolhidos para `assets/clipes/aprovados/`. Se aparecer "trava de idempotência" ou "resultado INCERTO", pare e avise a pessoa. Depois: desenhar as telas fictícias (`assets/ui/`), salvar os cantos de cada placa (`assets/cantos/`), escrever em `scripts/cenas.py` só as cenas que têm tela ou grafismo, medir legibilidade (≥ 30–32 px) e renderizar o teste das cenas mais difíceis com `python -m nucleo_video.montagem_basica --projeto <pasta> --cenas <ids> --modulo-cenas scripts/cenas.py` (sai em `renders/previa/`) → revisão → G4.
+- **Caminho `placas`** (`controle.video.geracao = "placas"`, a pessoa gera as imagens numa IA externa: Copilot, ChatGPT, Gemini…):
+  fase 3: `placas_pacote` (grava `entrega/pacote_placas.md`) → a pessoa salva as imagens em `assets/placas/brutas/<placa>_t<take>.png`
+  → `placas_importar` confere → copie as escolhidas para `assets/placas/aprovadas/<placa>.png` → G3. Nunca gere imagem por
+  outra API nem invente placas. Fase 4: `python -m nucleo_video.clipes_de_placas --projeto <pasta>` faz um clipe 2,5D por
+  placa (movimento do plano) em `assets/clipes/brutos/<clipe>_t1.mp4`; copie os escolhidos para `assets/clipes/aprovados/<clipe>.mp4`;
+  prévia com `python -m nucleo_video.juntar_clipes --projeto <pasta> --cenas <ids vizinhas>` → G4. Fase 5: o mesmo comando sem
+  `--cenas` → vídeo SEM legenda → G5. Depois `--legendar renders/video_mudo/<arquivo>.mp4` → `renders/legendado/` + .srt → G5L.
+  Cena com tela composta: o script do projeto grava o clipe já composto em `assets/clipes/aprovados/`.
 - **5 · Montagem**: o mesmo comando sem `--cenas` (use `--processos`), que grava `renders/video_mudo/`, a versão reduzida e a folha de contato em `qa/`. Código de saída 2 = texto fora da caixa: corrija no plano. Nome com `_provisorio` = falta placa aprovada: não peça o G5 → revisão → G5.
 - **6 · Voz**: `voz_audicao` → G6 (a pessoa escolhe) → `voz_producao` → ajustar tempos se alguma fala não couber → `audio_mixar` (sai em `renders/final/`).
 - **7 · Final**: exportar versões extras (ex.: 540p) em `renders/final/`, `qa_final`, revisão → G7.
