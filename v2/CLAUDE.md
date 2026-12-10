@@ -38,5 +38,5 @@ Comandos: `/video-novo`, `/video-avancar`, `/video-gate`, `/video-status`. Recei
 ## Convenções
 - Projetos em `projetos/<slug>/` (dentro de `v2/`). Scripts de produção do projeto em `projetos/<slug>/scripts/`.
 - Idioma dos artefatos: português do Brasil; prompts de vídeo e imagem em inglês.
-- Voz: Azure Speech (Dragon HD), separada do vídeo. Vídeo: Gemini API, chave `GEMINI_API_KEY` só no ambiente do servidor.
+- Voz: separada do vídeo; `VOZ_PROVEDOR=azure` (Azure Speech Dragon HD, padrão) ou `gemini` (Gemini TTS). Vídeo: Gemini API, chave `GEMINI_API_KEY` só no ambiente do servidor.
 - Modo `simulacao` (padrão) não gasta nada: use para ensaiar o fluxo. `real` exige `az login` (voz) e as variáveis do `.env.exemplo`.

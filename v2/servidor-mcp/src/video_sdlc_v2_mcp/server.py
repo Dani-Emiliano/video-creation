@@ -20,7 +20,7 @@ from . import midia
 from . import plano as plano_mod
 from .config import carregar
 from .projeto import GATES, ErroGate, Projeto
-from .provedores import fala, flux, veo
+from .provedores import fala, fala_gemini, flux, veo
 from .provedores.http import ErroAntesDoEnvio, ErroRecusado
 from .registro import TetoExcedido, TravaIdempotencia
 
@@ -215,7 +215,7 @@ class ConfirmacaoGate(BaseModel):
 
 
 class ConfirmacaoGateVoz(ConfirmacaoGate):
-    voz: str = Field(description="Voz escolhida (ex.: en-US-Ava:DragonHDLatestNeural)")
+    voz: str = Field(description="Voz escolhida (ex.: en-US-Ava:DragonHDLatestNeural na Azure, ou Kore no Gemini)")
 
 
 @mcp.tool(annotations=SO_LEITURA)
@@ -399,20 +399,28 @@ def video_gerar(slug: str, clipe: str, take: int = 1) -> dict:
 
 
 # ---------------------------------------------------------------- voz (pago)
+def _voz_mod():
+    """Provedor de voz em uso (VOZ_PROVEDOR): Azure Speech (padrão) ou Gemini TTS."""
+    return fala_gemini if CFG.voz_provedor == "gemini" else fala
+
+
 def _nome_voz(v: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", v).strip("_")
 
 
 def _sintetizar(p: Projeto, pl: dict, texto: str, voz: str, destino: Path, contexto: dict) -> dict:
-    preco = CFG.precos["fala_hd"]["por_milhao_caracteres_usd"] * len(texto) / 1_000_000
+    mod, gemini = _voz_mod(), CFG.voz_provedor == "gemini"
+    preco = CFG.precos["fala_ativa"]["por_milhao_caracteres_usd"] * len(texto) / 1_000_000
     reg = p.registro
-    k, pronta = reg.reservar("fala", voz, {"texto": texto, "idioma": pl["locucao"]["idioma"], **contexto},
+    extra = {"modelo": CFG.gemini_modelo_voz, "estilo": CFG.gemini_estilo_voz} if gemini else {}
+    k, pronta = reg.reservar("fala_gemini" if gemini else "fala", voz,
+                             {"texto": texto, "idioma": pl["locucao"]["idioma"], **extra, **contexto},
                              preco, pl["teto_custo_usd"], simulacao=not CFG.real)
     if pronta:
         return {"arquivo": pronta["arquivo"], "reaproveitada": True}
     try:
-        audio = (fala.sintetizar_real(CFG, texto, voz, pl["locucao"]["idioma"]) if CFG.real
-                 else fala.sintetizar_simulado(texto))
+        audio = (mod.sintetizar_real(CFG, texto, voz, pl["locucao"]["idioma"]) if CFG.real
+                 else mod.sintetizar_simulado(texto))
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_bytes(audio)
     except Exception as e:
@@ -430,7 +438,7 @@ def voz_audicao(slug: str) -> dict:
     p.exigir("G5", "gravar a audição de vozes")
     pl = _plano(p)
     loc = pl["locucao"]
-    vozes = loc.get("vozes_audicao") or fala.VOZES_AUDICAO_PADRAO
+    vozes = loc.get("vozes_audicao") or _voz_mod().VOZES_AUDICAO_PADRAO
     frase = loc.get("frase_audicao") or next((c["fala"] for c in pl["cenas"] if c.get("fala")), None)
     if not frase:
         raise ValueError("defina locucao.frase_audicao no plano")

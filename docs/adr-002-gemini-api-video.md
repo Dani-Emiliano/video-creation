@@ -27,8 +27,9 @@ A ADR-001 define animação 2,5D em Python + ffmpeg como padrão. Esta ADR a com
    Placas de imagem ficam **opcionais**, como *âncoras* (primeiro quadro do clipe, imagem para vídeo), e só entram se o teste de
    consistência mostrar que a atleta, a faixa ou a medalha variam entre clipes. Se forem necessárias, devem vir de um modelo de
    imagem do Gemini, não do FLUX no Azure (decisão a confirmar na hora).
-3. **Voz: continua a Azure Speech (vozes Dragon HD), separada do vídeo.** É a voz realista que já temos no servidor. Gemini TTS
-   fica como comparação opcional, depois de a pessoa ouvi-lo no Google AI Studio. A audição real das vozes ainda não aconteceu
+3. **Voz: separada do vídeo, com dois provedores à escolha por `VOZ_PROVEDOR`.** `azure` (padrão): Azure Speech Dragon HD, a voz realista que já
+   tínhamos. `gemini`: Gemini TTS, só com a chave do Gemini (implementado em `v2/` como `fala_gemini.py`, testado com servidor falso). A pessoa
+   deve ouvir as vozes do Gemini no Google AI Studio antes de escolher. A audição real das vozes ainda não aconteceu
    (em simulação os áudios são silêncio), então a escolha da Emma no G6 do projeto de teste foi só um ensaio.
 4. **Telas e legendas** continuam compostas por nós (modelos de vídeo erram texto e números). A ADR-001 segue valendo para elas e
    para a montagem.
@@ -63,7 +64,7 @@ A ADR-001 define animação 2,5D em Python + ffmpeg como padrão. Esta ADR a com
 
 ## Consequências
 
-- Remove `az login` do caminho do vídeo; fica uma chave de API para o vídeo e o Azure só para a voz.
+- Remove `az login` do caminho do vídeo; fica uma chave de API para o vídeo e, se a voz for a do Gemini, nenhuma conta Azure é necessária.
 - Sai a garantia de determinismo da animação 2,5D nas cenas geradas: o mesmo prompt pode dar clipes diferentes, então cada take é guardado e registrado.
 - Aumenta o trabalho de revisão no G4 (rosto, mãos, medalha e texto em cada clipe).
 - Se o Gemini API não cumprir 9:16 ou a qualidade/consistência esperada, esta ADR é revista antes de produzir um vídeo real.

@@ -19,7 +19,8 @@ processo originais não foram alterados. Decisões e motivos: `docs/adr-002-gemi
 - **Imagens:** o caminho principal é texto para vídeo, sem fase de imagens. Placas viram *âncoras opcionais* (primeiro quadro do
   clipe), só se o teste mostrar que a atleta, a faixa ou a medalha variam entre clipes. O FLUX/Azure sai do caminho principal.
   O código do FLUX continua na V2 (`imagem_gerar`) para o caso das âncoras.
-- **Voz:** continua a Azure Speech (Dragon HD), separada do vídeo. Gemini TTS é só comparação opcional.
+- **Voz:** separada do vídeo, com dois provedores à escolha por `VOZ_PROVEDOR`: `azure` (padrão, Azure Speech Dragon HD) ou `gemini`
+  (Gemini TTS, só a chave do Gemini). Ver "Voz do Gemini" abaixo.
 
 ## Plano de mídia: bloco novo `controle.video`
 
@@ -58,7 +59,7 @@ cd v2/servidor-mcp
 pip install -e ../../nucleo-video -e .
 cp ../.env.exemplo ../.env           # preencha GEMINI_API_KEY só no seu terminal
 VIDEO_SDLC_RAIZ=../projetos python -m video_sdlc_v2_mcp
-PYTHONPATH=src python -m pytest -q    # 24 testes, modo simulação
+PYTHONPATH=src python -m pytest -q    # 31 testes, modo simulação
 ```
 
 ### Claude Code na V2
@@ -67,6 +68,20 @@ Abra o Claude Code **dentro de `v2/`** (`cd v2 && claude`). Ele lê `v2/.mcp.jso
 `v2/.claude/` (agentes, comandos, skill e permissões com o prefixo `mcp__video-sdlc-v2__*`), e usa o hook de `v2/scripts/hooks/`,
 que bloqueia aprovação de gates e edição de `.sdlc/` pelos agentes. Os projetos ficam em `v2/projetos/`.
 `VIDEO_SDLC_RAIZ` padrão: `./projetos` (relativo a `v2/`).
+
+## Voz do Gemini (`VOZ_PROVEDOR=gemini`)
+
+- Provedor `provedores/fala_gemini.py`, com a mesma interface da Azure: mesmas ferramentas (`voz_audicao`, `voz_producao`), mesmo
+  registro de custo e idempotência (provedor `fala_gemini` no resumo de custos). Saída: WAV 48 kHz mono, como na Azure.
+- Modelo: `GEMINI_MODELO_VOZ`. Vozes: nomes pré-definidos do Gemini (padrão da audição: `Kore`, `Aoede`, `Leda`); defina as suas em
+  `controle.voz.vozes_audicao` do plano. A voz escolhida no G6 é um texto livre (ex.: `Kore`).
+- Ritmo: sem SSML; se quiser controlar, use `GEMINI_VOZ_ESTILO` (ex.: "Say in a calm documentary tone at a steady pace"). A duração é menos
+  previsível que na Azure: `voz_producao` avisa quando uma fala não cabe na cena (limite do projeto: cada fala em até 2,7 s).
+- Preço de referência: US$ 20 por milhão de caracteres (valor conservador; a cobrança real é por token de áudio). Sobrescreva em
+  `precos.json`: `{"fala_gemini": {"por_milhao_caracteres_usd": 10}}`.
+- **Não verificado:** o ID do modelo, os nomes das vozes e o formato exato da resposta vêm do que se conhece da API, não da documentação
+  oficial (inacessível ao escrever). Os testes usam um servidor HTTP falso. Ouça as vozes no Google AI Studio antes de escolher.
+- Troca de provedor no meio do projeto: as falas já geradas ficam registradas por provedor; gere a audição de novo ao trocar.
 
 ## Teste de validação antes de produzir um vídeo inteiro
 

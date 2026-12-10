@@ -19,6 +19,8 @@ PRECOS_PADRAO: dict = {
     # Veo 3.1 Fast, 1080p, por segundo de vídeo gerado (fontes de terceiros, out/2026). CONFIRME na página
     # oficial de preços do Gemini API e sobrescreva em <raiz>/precos.json. Serve só para a trava de teto.
     "veo": {"por_segundo_usd": 0.12},
+    # Gemini TTS: valor conservador por milhão de caracteres (cobrança real é por token de áudio). CONFIRME no preço oficial.
+    "fala_gemini": {"por_milhao_caracteres_usd": 20.0},
 }
 
 
@@ -39,6 +41,10 @@ class Config:
     gemini_chave: str = field(default="", repr=False)
     gemini_modelo_video: str = "veo-3.1-fast-generate-preview"  # confirme o ID atual na documentação
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    # Voz: "azure" (padrão, Azure Speech Dragon HD) ou "gemini" (Gemini TTS, só a chave do Gemini)
+    voz_provedor: str = "azure"
+    gemini_modelo_voz: str = "gemini-2.5-flash-preview-tts"  # confirme o ID atual na documentação
+    gemini_estilo_voz: str = ""  # ex.: "Say in a calm documentary tone at a steady pace"
 
     @property
     def real(self) -> bool:
@@ -51,11 +57,16 @@ def carregar() -> Config:
     modo = os.environ.get("VIDEO_SDLC_MODO", "simulacao").strip().lower()
     if modo not in {"simulacao", "real"}:
         raise ValueError("VIDEO_SDLC_MODO deve ser 'simulacao' ou 'real'")
+    voz_provedor = os.environ.get("VOZ_PROVEDOR", "azure").strip().lower()
+    if voz_provedor not in {"azure", "gemini"}:
+        raise ValueError("VOZ_PROVEDOR deve ser 'azure' ou 'gemini'")
     precos = json.loads(json.dumps(PRECOS_PADRAO))
     arquivo_precos = raiz / "precos.json"
     if arquivo_precos.exists():
         for k, v in json.loads(arquivo_precos.read_text(encoding="utf-8")).items():
             precos.setdefault(k, {}).update(v)
+    # Preço da voz em uso (a estimativa de custo e a trava de teto leem "fala_ativa")
+    precos["fala_ativa"] = dict(precos["fala_gemini"] if voz_provedor == "gemini" else precos["fala_hd"])
     return Config(
         raiz=raiz,
         modo=modo,
@@ -66,6 +77,9 @@ def carregar() -> Config:
         fala_regiao=os.environ.get("AZURE_SPEECH_REGIAO", ""),
         fala_resource_id=os.environ.get("AZURE_SPEECH_RESOURCE_ID", ""),
         fala_formato=os.environ.get("AZURE_SPEECH_FORMATO", "riff-48khz-16bit-mono-pcm"),
+        voz_provedor=voz_provedor,
+        gemini_modelo_voz=os.environ.get("GEMINI_MODELO_VOZ", "gemini-2.5-flash-preview-tts"),
+        gemini_estilo_voz=os.environ.get("GEMINI_VOZ_ESTILO", ""),
         gemini_chave=os.environ.get("GEMINI_API_KEY", ""),
         gemini_modelo_video=os.environ.get("GEMINI_MODELO_VIDEO", "veo-3.1-fast-generate-preview"),
         gemini_base_url=os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").rstrip("/"),

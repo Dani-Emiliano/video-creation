@@ -154,7 +154,7 @@ def carregar(caminho: Path) -> dict:
 
 def estimar_custo(plano: dict, precos: dict) -> dict:
     preco_img = precos["flux"]["por_imagem_usd"]
-    preco_fala = precos["fala_hd"]["por_milhao_caracteres_usd"]
+    preco_fala = (precos.get("fala_ativa") or precos["fala_hd"])["por_milhao_caracteres_usd"]
     n_imagens = sum(p.get("takes", 1) for p in plano.get("placas", []))
     falas = "".join(c.get("fala") or "" for c in plano.get("cenas", []))
     loc = plano.get("locucao", {})

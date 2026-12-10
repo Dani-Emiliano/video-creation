@@ -97,7 +97,8 @@ O `nucleo_video.montagem_basica` ainda só monta a partir de placas (`ctx.placa_
 - Legenda: semibold 44 px, até 2 linhas, ~44 caracteres por linha, dentro da `faixa_legenda`; nunca atravessa corte de cena.
 
 ## 6. Locução e mixagem
-- Voz continua a Azure Speech Dragon HD (decisão da ADR-002). Audição: mesma frase em 3 vozes; a pessoa escolhe (Gate 6). Em simulação os áudios são
+- Dois provedores (`VOZ_PROVEDOR`): `azure` (Dragon HD) ou `gemini` (Gemini TTS; ritmo pedido por texto em `GEMINI_VOZ_ESTILO`, duração menos previsível:
+  confira cada fala contra a cena). Decisão da ADR-002. Audição: mesma frase em 3 vozes; a pessoa escolhe (Gate 6). Em simulação os áudios são
   silêncio: só a audição real, em modo `real`, permite escolher de verdade. Defina `locucao.frase_audicao`/`cenas_audicao` no plano para a frase vir das cenas certas.
 - Produção: uma fala por cena; se não couber, ajuste o texto ou o `rate` em SSML (máx. +10 %), não a cena.
 - Mix: cada fala entra no `inicio_fala_s` do plano; fade-in 50 ms, fade-out 0,4 s no fim; **−16 LUFS integrado, ≤ −1 dBTP**.
