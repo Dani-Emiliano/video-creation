@@ -1,7 +1,7 @@
 # V2 — vídeo gerado pelo Gemini API (Veo)
 
 Cópia paralela do servidor MCP (`servidor-mcp/`), com a geração de vídeo pelo **Gemini API**. O servidor e o
-processo originais não foram alterados. Proposta e motivos: `docs/adr-002-gemini-api-video.md`.
+processo originais não foram alterados. Decisões e motivos: `docs/adr-002-gemini-api-video.md` (escopo aceito; falta o teste real do Veo).
 
 ## O que é diferente do original
 
@@ -14,7 +14,12 @@ processo originais não foram alterados. Proposta e motivos: `docs/adr-002-gemin
 | Vídeo | 2,5D em Python + ffmpeg | **`video_gerar`** (Veo) para os clipes do plano; 2,5D continua para telas e montagem |
 | Chave | `az login` | `GEMINI_API_KEY` no ambiente do servidor (o agente nunca a vê) |
 
-Imagens (FLUX) e voz (Azure Speech) **continuam iguais** por enquanto: ainda não foi decidido trocar.
+**Decisões de escopo (ADR-002)**
+
+- **Imagens:** o caminho principal é texto para vídeo, sem fase de imagens. Placas viram *âncoras opcionais* (primeiro quadro do
+  clipe), só se o teste mostrar que a atleta, a faixa ou a medalha variam entre clipes. O FLUX/Azure sai do caminho principal.
+  O código do FLUX continua na V2 (`imagem_gerar`) para o caso das âncoras.
+- **Voz:** continua a Azure Speech (Dragon HD), separada do vídeo. Gemini TTS é só comparação opcional.
 
 ## Plano de mídia: bloco novo `controle.video`
 
@@ -31,8 +36,9 @@ Imagens (FLUX) e voz (Azure Speech) **continuam iguais** por enquanto: ainda nã
 }
 ```
 
-- `placa_inicial` (opcional): placa aprovada no G3, usada como primeiro quadro (imagem para vídeo). Mantém a atleta e
-  a medalha consistentes. Sem ela, o clipe é texto para vídeo e exige só o G2.
+- `placa_inicial` (opcional): âncora aprovada no G3, usada como primeiro quadro (imagem para vídeo). Ajuda a manter a atleta e
+  a medalha consistentes. **Sem ela, o clipe é texto para vídeo e exige só o G2** (caminho principal da V2; o validador só avisa
+  que a personagem pode variar). Um plano com `takes_por_placa` zerado e clipes sem placa inicial valida sem erros.
 - `duracao_s`: 4, 6 ou 8 (confirmar na documentação do modelo). `takes`: de 1 a 6, refações incluídas.
 - O custo entra na estimativa do G2 (`video_usd`) e na trava de teto. Preço de referência: US$ 0,12/s (Veo 3.1 Fast,
   1080p). Sobrescreva em `v2/projetos/precos.json`: `{"veo": {"por_segundo_usd": 0.05}}`.
@@ -57,6 +63,13 @@ PYTHONPATH=src python -m pytest -q    # 24 testes, modo simulação
 
 Registro no Claude Code (a partir da raiz do repositório): use `v2/.mcp.json` como modelo.
 
+## Teste de validação antes de produzir um vídeo inteiro
+
+1. Confirmar a documentação oficial (lista abaixo).
+2. Gerar 2 ou 3 clipes só com texto, no Lite, com o bloco fixo de prompt da atleta.
+3. Olhar a consistência (atleta, faixa azul-marinho, medalha lisa com fita cinza, mãos, texto indevido). Se variar, criar âncoras
+   só para as cenas que variam e usar `placa_inicial`.
+
 ## Antes do primeiro uso real (não verificado)
 
 O provedor `provedores/veo.py` foi escrito com base em documentação de terceiros, porque a página oficial do Gemini API
@@ -68,6 +81,8 @@ Teste um clipe com o modelo Lite antes de gastar mais. Em caso de HTTP 400 nada 
 
 - Agentes, skills e comandos do Claude Code apontam para `mcp__video-sdlc__*`; para usar `video_gerar` com eles,
   copiar `.claude/` para a V2 trocando o prefixo para `mcp__video-sdlc-v2__*`, e ajustar G3/G4 no `CLAUDE.md` da V2.
-- Voz e imagens pelo Gemini (decisão em aberto na ADR-002).
+- Fluxo de gates sem imagens: o G3 ainda é um gate obrigatório da sequência G1→G7 e espera a pasta `assets/placas/aprovadas/`.
+  Não testei aprovar o G3 com ela vazia; se travar, tornar o G3 opcional ou renomear as fases é trabalho de código.
+- Audição real da voz Azure (ainda só simulada) e, se a pessoa quiser, comparação com a voz do Gemini TTS.
 - O hook `scripts/hooks/guarda_gates.py` na raiz já bloqueia `video-sdlc-v2-aprovar`; se a V2 for aberta como projeto
   próprio, copie o hook junto.
