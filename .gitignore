@@ -7,3 +7,6 @@ __pycache__/
 
 # Material de projetos reais (scripts, planos e análises): fica só na máquina de quem produz
 referencia/
+
+# Configurações locais de editor
+.vscode/

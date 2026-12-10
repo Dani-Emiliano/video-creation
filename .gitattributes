@@ -1,0 +1,6 @@
+# Quebras de linha LF no repositório (evita diffs de arquivo inteiro vindos do Windows)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.wav binary
