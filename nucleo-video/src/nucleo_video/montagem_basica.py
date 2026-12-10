@@ -182,13 +182,20 @@ def montar(projeto, cenas: list[str] | None = None, versao: str = "v1", processo
     folha = qa / f"{nome}_contato.jpg"
     render.folha_contato(r["contato"], lambda k: f"#{k} {ctx.lt.t_de(k):.2f}s {tempo.cena_de(k, ctx.cortes)}") \
         .save(folha, quality=88)
+    # CORREÇÃO (Fase 5, bug 1): comparava minúsculas com ids em maiúsculas (lista sempre vazia, exit 2 nunca
+    # disparava). Normaliza os dois lados. Estouro de LEG-* de cena com função própria (CENAS) não reprova:
+    # a cena redesenha a legenda em até 2 linhas na faixa_legenda (declarado no plano) e quem valida isso é
+    # a medição de legibilidade do projeto; fica registrado à parte em vez de escondido.
+    esc = {c.upper() for c in escolhidas}
+    todos = [e for e in ctx.textos["estouros"] if e["ui"].split("-", 1)[1].upper() in esc]
+    propria = lambda e: e["ui"].split("-", 1)[1] in CENAS
+    estouros_leg = [e for e in todos if e["ui"].startswith("LEG-") and propria(e)]
+    estouros_txt = [e for e in todos if e not in estouros_leg]
     resumo = {"video": str(saida.relative_to(projeto)), "reduzido": str(menor.relative_to(projeto)),
               "contato": str(folha.relative_to(projeto)), "quadros": [q0, q1], "cenas": escolhidas,
               "placas_provisorias": sorted(set(ctx.provisorias)),
-              "estouros_de_texto": [e for e in ctx.textos["estouros"]
-                                    # CORREÇÃO (Fase 5, bug 1): comparava minúsculas com ids em maiúsculas
-                                    # (lista sempre vazia, exit 2 nunca disparava). Normaliza os dois lados.
-                                    if e["ui"].split("-", 1)[1].upper() in {c.upper() for c in escolhidas}],
+              "estouros_de_texto": estouros_txt,
+              "estouros_de_legenda_1_linha_substituidos": estouros_leg,
               "textos_sem_caixa": [c for c in ctx.textos["sem_caixa"] if c.upper() in {x.upper() for x in escolhidas}],
               "cenas_proprias": sorted(c for c in CENAS if c in escolhidas),   # reflete as cenas realmente usadas
               "ffprobe": r["ffprobe"], "segundos": r["segundos"]}
