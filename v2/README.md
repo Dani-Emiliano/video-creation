@@ -102,6 +102,6 @@ Teste um clipe com o modelo Lite antes de gastar mais. Em caso de HTTP 400 nada 
 
 ## Ainda não feito
 
-- Fluxo de gates sem imagens: o G3 ainda é um gate obrigatório da sequência G1→G7 e espera a pasta `assets/placas/aprovadas/`.
-  Não testei aprovar o G3 com ela vazia; se travar, tornar o G3 opcional ou renomear as fases é trabalho de código.
+- (Feito) Fluxo de gates sem imagens: o G3 fica dispensado quando o plano aprovado não tem âncoras (ver `v2/CLAUDE.md`).
+- (Feito) O G4 também protege `assets/clipes/aprovados/`: trocar um clipe escolhido depois do G4 invalida o gate.
 - Audição real da voz Azure (ainda só simulada) e, se a pessoa quiser, comparação com a voz do Gemini TTS.

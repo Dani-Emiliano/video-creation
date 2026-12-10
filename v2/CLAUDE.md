@@ -37,6 +37,7 @@ e é a única porta para serviços pagos. Processo base: `../docs/processo-sdlc.
 
 \* Sem âncoras no plano aprovado (nenhuma placa com takes e nenhum clipe com `placa_inicial`), o servidor marca o G3 como
 dispensado (`status: valido`, `dispensado: true`) e libera a fase 4. Nunca invente placas só para passar pelo G3.
+O G4 guarda também o hash de `assets/clipes/aprovados/`: trocar um clipe escolhido depois do G4 invalida o gate.
 
 Comandos: `/video-novo`, `/video-avancar`, `/video-gate`, `/video-status`. Receitas técnicas: skill `video-realista`.
 

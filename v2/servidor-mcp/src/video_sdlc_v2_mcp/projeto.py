@@ -45,6 +45,9 @@ class Gate:
     requer: tuple[str, ...] = ()
     dados_obrigatorios: tuple[str, ...] = ()
     o_que_conferir: tuple[str, ...] = field(default_factory=tuple)
+    # Outros caminhos que o gate protege além do artefato principal. O hash de cada um é guardado na aprovação;
+    # se mudar depois, o gate fica invalidado. Aprovações antigas, sem esse registro, não são afetadas.
+    extras: tuple[str, ...] = ()
 
 
 GATES: dict[str, Gate] = {
@@ -57,7 +60,9 @@ GATES: dict[str, Gate] = {
         Gate("G3", "Placas (imagens) aprovadas", "3 · Imagens", "assets/placas/aprovadas", ("G2",),
              (), ("realismo e marca (cores, modelos)", "sem texto solto gerado pela IA", "cor uniforme entre placas")),
         Gate("G4", "Teste animado aprovado", "4 · Telas e animação", "renders/previa", ("G3",),
-             (), ("texto legível (≥ 30 px em 1080p)", "ritmo e transições", "telas bem encaixadas")),
+             (), ("texto legível (≥ 30 px em 1080p)", "ritmo e transições", "telas bem encaixadas",
+                  "clipes escolhidos em assets/clipes/aprovados"),
+             extras=("assets/clipes/aprovados",)),
         Gate("G5", "Vídeo sem voz aprovado", "5 · Montagem", "renders/video_mudo", ("G4",),
              (), ("todas as cenas, na ordem e no tempo", "legendas corretas", "créditos 'dados ilustrativos'")),
         Gate("G6", "Voz escolhida", "6 · Voz", "assets/audio/audicao", ("G5",),
@@ -176,8 +181,9 @@ class Projeto:
         hash_atual = hash_artefato(self.dir / g.artefato)
         if not reg:
             status = "pendente"
-        elif reg["hash"] != hash_atual:
-            status = "invalidado"  # artefato mudou depois da aprovação
+        elif reg["hash"] != hash_atual or any(
+                hash_artefato(self.dir / rel) != h for rel, h in (reg.get("hash_extras") or {}).items()):
+            status = "invalidado"  # artefato (ou um dos extras) mudou depois da aprovação
         else:
             status = "aprovado"
         bloqueios = []
@@ -247,6 +253,7 @@ class Projeto:
         e = self.estado()
         e["gates"][gid] = {
             "hash": pre["hash"],
+            "hash_extras": {rel: hash_artefato(self.dir / rel) for rel in g.extras},
             "aprovado_por": aprovador.strip(),
             "usuario_so": _usuario_so(),
             "em": agora(),
@@ -277,7 +284,8 @@ class Projeto:
             "titulo": e["titulo"],
             "pasta": str(self.dir),
             "parametros": e["parametros"],
-            "gates": [{k: v for k, v in g.items() if k != "registro"} for g in gates],            "proximo_gate": proximo and {"gate": proximo["gate"], "nome": proximo["nome"], "fase": proximo["fase"],
+            "gates": [{k: v for k, v in g.items() if k != "registro"} for g in gates],
+            "proximo_gate": proximo and {"gate": proximo["gate"], "nome": proximo["nome"], "fase": proximo["fase"],
                                          "artefato_esperado": proximo["artefato"],
                                          "o_que_conferir": list(GATES[proximo["gate"]].o_que_conferir)},
             "custos": self.registro.resumo(),

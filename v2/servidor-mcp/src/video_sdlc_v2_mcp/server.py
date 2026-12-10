@@ -403,6 +403,7 @@ def video_gerar(slug: str, clipe: str, take: int = 1) -> dict:
 
 # ---------------------------------------------------------------- vídeo manual (sem API, custo zero)
 # <clipe>_t<take>[_<provedor>].mp4 — o sufixo opcional (ex.: _gemini, _sora) permite comparar apps no mesmo clipe
+RESOLUCAO_LADO_MENOR = {"720p": 720, "1080p": 1080}  # lado menor do quadro (9:16 em pé: a largura)
 RE_CLIPE_BRUTO = re.compile(r"^(?P<clipe>[A-Za-z0-9-]+)_t(?P<take>\d+)(?:_(?P<provedor>[a-z0-9-]+))?\.(mp4|mov|webm)$", re.I)
 
 
@@ -483,7 +484,8 @@ def video_importar(slug: str) -> dict:
     cenas = {c["id"]: c for c in pl["cenas"]}
     pasta = p.dir / "assets/clipes/brutos"
     num, den = (int(x) for x in pl["video"]["proporcao"].split(":"))
-    encontrados, problemas, desconhecidos = [], [], []
+    lado_menor = RESOLUCAO_LADO_MENOR.get(pl["video"]["resolucao"], 0)
+    encontrados, problemas, desconhecidos, avisos = [], [], [], []
     for arq in sorted(pasta.rglob("*")) if pasta.exists() else []:
         if not arq.is_file() or arq.suffix.lower() in (".json", ".csv", ".md", ".txt"):
             continue
@@ -508,6 +510,9 @@ def video_importar(slug: str) -> dict:
             problemas.append(f"{rel}: sem faixa de vídeo")
         elif abs(vid["largura"] / vid["altura"] - num / den) > 0.02:
             problemas.append(f"{rel}: proporção {vid['largura']}x{vid['altura']} não é {num}:{den}")
+        elif min(vid["largura"], vid["altura"]) < lado_menor:
+            avisos.append(f"{rel}: {vid['largura']}x{vid['altura']} abaixo de {pl['video']['resolucao']} do plano "
+                          "(vai ser ampliado na montagem e pode perder nitidez)")
         cena = cenas.get(c["cena"])
         if cena and info["duracao_s"] + plano_mod.TOLERANCIA_S < cena["duracao_s"]:
             problemas.append(f"{rel}: {info['duracao_s']}s é mais curto que a cena {c['cena']} ({cena['duracao_s']}s)")
@@ -515,7 +520,7 @@ def video_importar(slug: str) -> dict:
     tem = {e["clipe"] for e in encontrados}
     faltando = [cid for cid in clipes if cid not in tem]
     return {"ok": not problemas and not faltando, "encontrados": encontrados, "faltando": faltando,
-            "problemas": problemas, "arquivos_fora_do_padrao": desconhecidos,
+            "problemas": problemas, "avisos": avisos, "arquivos_fora_do_padrao": desconhecidos,
             "proximo": "olhar rosto, mãos, medalha e texto de cada take; copiar o escolhido para assets/clipes/aprovados/"}
 
 
