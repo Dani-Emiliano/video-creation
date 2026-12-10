@@ -191,8 +191,8 @@ def montar(projeto, cenas: list[str] | None = None, versao: str = "v1", processo
     propria = lambda e: e["ui"].split("-", 1)[1] in CENAS
     estouros_leg = [e for e in todos if e["ui"].startswith("LEG-") and propria(e)]
     estouros_txt = [e for e in todos if e not in estouros_leg]
-    resumo = {"video": str(saida.relative_to(projeto)), "reduzido": str(menor.relative_to(projeto)),
-              "contato": str(folha.relative_to(projeto)), "quadros": [q0, q1], "cenas": escolhidas,
+    resumo = {"video": saida.relative_to(projeto).as_posix(), "reduzido": menor.relative_to(projeto).as_posix(),
+              "contato": folha.relative_to(projeto).as_posix(), "quadros": [q0, q1], "cenas": escolhidas,
               "placas_provisorias": sorted(set(ctx.provisorias)),
               "estouros_de_texto": estouros_txt,
               "estouros_de_legenda_1_linha_substituidos": estouros_leg,

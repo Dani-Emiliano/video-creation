@@ -30,6 +30,7 @@ PASTAS = [
     "scripts",
     "renders/previa",
     "renders/video_mudo",
+    "renders/legendado",
     "renders/final",
     "qa",
     ".sdlc",
@@ -64,8 +65,14 @@ GATES: dict[str, Gate] = {
                   "clipes escolhidos em assets/clipes/aprovados"),
              extras=("assets/clipes/aprovados",)),
         Gate("G5", "Vídeo sem voz aprovado", "5 · Montagem", "renders/video_mudo", ("G4",),
-             (), ("todas as cenas, na ordem e no tempo", "legendas corretas", "créditos 'dados ilustrativos'")),
-        Gate("G6", "Voz escolhida", "6 · Voz", "assets/audio/audicao", ("G5",),
+             (), ("todas as cenas, na ordem e no tempo",
+                  "legendas corretas (no caminho de placas, ainda sem legenda: ela vem no G5L)",
+                  "créditos 'dados ilustrativos'")),
+        # Só no caminho de placas (controle.video.geracao = "placas"); nos outros fica dispensado e o G6 segue o G5.
+        Gate("G5L", "Legendas aprovadas", "5L · Legendas", "renders/legendado", ("G5",),
+             (), ("texto igual ao plano, sem erro de português", "cada legenda no tempo da sua cena",
+                  "legível (≥ 30 px em 1080p) e fora do rosto e das mãos", "crédito 'Dados ilustrativos.'")),
+        Gate("G6", "Voz escolhida", "6 · Voz", "assets/audio/audicao", ("G5L",),
              ("voz",), ("ouvir as vozes da audição", "pronúncia de siglas e nomes")),
         Gate("G7", "Versão final aprovada", "7 · Revisão final", "renders/final", ("G6",),
              (), ("relatório de QA aprovado", "sincronia voz × legenda", "volume confortável")),
@@ -170,14 +177,35 @@ class Projeto:
             return None
         return "o plano aprovado no G2 não tem placas-âncora (nenhuma placa com takes e nenhum clipe com placa_inicial)"
 
+    def geracao_aprovada(self) -> str | None:
+        """controle.video.geracao do plano APROVADO (G2 válido), ou None se o G2 não estiver válido."""
+        if self.situacao_gate("G2")["status"] != "valido":
+            return None
+        try:
+            return plano_mod.normalizar(plano_mod.carregar(self.caminho_plano()))["video"].get("geracao", "api")
+        except Exception:
+            return None
+
+    def motivo_dispensa_g5l(self) -> str | None:
+        """O G5L (legendas) só existe no caminho de placas. Nos outros caminhos a legenda é conferida no G5."""
+        geracao = self.geracao_aprovada()
+        if geracao is None or geracao == "placas":
+            return None
+        return f"o plano aprovado usa controle.video.geracao = '{geracao}': as legendas são conferidas no G5"
+
+    def motivo_dispensa(self, gid: str) -> str | None:
+        return {"G3": self.motivo_dispensa_g3, "G5L": self.motivo_dispensa_g5l}.get(gid, lambda: None)()
+
     def situacao_gate(self, gid: str, _visitados: set | None = None) -> dict:
         g = GATES[gid]
         reg = self.estado()["gates"].get(gid)
-        if gid == "G3" and not reg:
-            motivo = self.motivo_dispensa_g3()
-            if motivo:
-                return {"gate": gid, "nome": g.nome, "fase": g.fase, "artefato": g.artefato, "status": "valido",
-                        "dispensado": True, "motivo": motivo, "requisitos_pendentes": [], "registro": None}
+        motivo = None if reg else self.motivo_dispensa(gid)
+        if motivo:
+            # Dispensado não pula os requisitos: o G5L dispensado só vale com o G5 válido.
+            bloqueios = [req for req in g.requer if self.situacao_gate(req)["status"] != "valido"]
+            return {"gate": gid, "nome": g.nome, "fase": g.fase, "artefato": g.artefato,
+                    "status": "pendente" if bloqueios else "valido", "dispensado": True, "motivo": motivo,
+                    "requisitos_pendentes": bloqueios, "registro": None}
         hash_atual = hash_artefato(self.dir / g.artefato)
         if not reg:
             status = "pendente"
@@ -215,8 +243,10 @@ class Projeto:
         g = GATES[gid]
         for req in g.requer:
             self.exigir(req, f"aprovar {gid}")
-        if gid == "G3" and self.motivo_dispensa_g3():
-            raise ErroGate(f"o G3 está dispensado: {self.motivo_dispensa_g3()}. Siga para a fase 4 (G4).")
+        motivo = self.motivo_dispensa(gid)
+        if motivo:
+            seguinte = {"G3": "a fase 4 (G4)", "G5L": "a voz (G6)"}[gid]
+            raise ErroGate(f"o {gid} está dispensado: {motivo}. Siga para {seguinte}.")
         alvo = self.dir / g.artefato
         h = hash_artefato(alvo)
         if h is None:

@@ -28,6 +28,8 @@ pytest -q nucleo-video
 | `codificador` | Um único comando ffmpeg (BT.709 + `setparams`), por pasta ou por pipe; conferência com ffprobe |
 | `montagem_basica` | Vídeo ou prévia só com o plano (placa, push-in, TXT, LEG); cenas próprias do projeto por registro |
 | `render` | Quadros em paralelo → pipe do ffmpeg, em ordem; folha de contato |
+| `clipes_de_placas` | Placa aprovada → clipe 2,5D com o `movimento` do plano (caminho `placas`, ADR-003) |
+| `juntar_clipes` | Clipes aprovados → vídeo sem legenda no tempo das cenas (cena sem clipe = fundo escuro); `--legendar` queima TXT/LEG e grava o .srt |
 
 ## Garantias cobertas por teste
 

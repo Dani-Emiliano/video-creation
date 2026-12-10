@@ -261,7 +261,7 @@ def gate_aprovar(
     resumo_para_aprovador: str,
     resposta: Annotated[ElicitationResult[ConfirmacaoGate], Resolve(_pedir_aprovacao)],
 ) -> dict:
-    """Pede a APROVAÇÃO HUMANA de um gate (G1..G7) por formulário no cliente.
+    """Pede a APROVAÇÃO HUMANA de um gate (G1..G7, ou G5L de legendas no caminho de placas) por formulário no cliente.
 
     Antes do formulário, roda as checagens automáticas (pré-requisitos, artefato, plano válido,
     parecer do revisor, QA). Passe um resumo curto do que mudou e onde olhar. A pessoa responde no
@@ -314,6 +314,10 @@ def imagem_gerar(slug: str, placa: str, take: int = 1) -> dict:
     p = _proj(slug)
     p.exigir("G2", "gerar imagens")
     pl = _plano(p)
+    if pl["video"].get("geracao") == "placas":
+        raise ValueError("o plano aprovado usa o caminho de PLACAS POR IA EXTERNA (controle.video.geracao = 'placas'): "
+                         "use placas_pacote para entregar os prompts e placas_importar para conferir as imagens; "
+                         "nada é gerado por API")
     spec = next((x for x in pl["placas"] if x["id"] == placa), None)
     if not spec:
         raise ValueError(f"placa {placa} não está no plano aprovado")
@@ -357,6 +361,10 @@ def video_gerar(slug: str, clipe: str, take: int = 1) -> dict:
     """
     p = _proj(slug)
     pl = _plano(p)
+    if pl["video"].get("geracao") == "placas":
+        raise ValueError("o plano aprovado usa o caminho de PLACAS (controle.video.geracao = 'placas'): os clipes saem "
+                         "das placas aprovadas no G3 por programa (python -m nucleo_video.clipes_de_placas); "
+                         "nada é gerado por API")
     if pl["video"].get("geracao") == "manual":
         raise ValueError("o plano aprovado usa geração MANUAL (controle.video.geracao = 'manual'): use video_pacote "
                          "para entregar os prompts e video_importar para conferir os clipes; nada é gerado por API")
@@ -433,6 +441,9 @@ def video_pacote(slug: str) -> dict:
     """
     p = _proj(slug)
     pl = _plano(p)
+    if pl["video"].get("geracao") == "placas":
+        raise ValueError("o plano aprovado usa o caminho de PLACAS: os clipes saem das placas por programa; "
+                         "para a IA externa, use placas_pacote")
     clipes = pl.get("clipes") or []
     if not clipes:
         raise ValueError("o plano aprovado não tem controle.video.clipes")
@@ -524,6 +535,135 @@ def video_importar(slug: str) -> dict:
             "proximo": "olhar rosto, mãos, medalha e texto de cada take; copiar o escolhido para assets/clipes/aprovados/"}
 
 
+# ---------------------------------------------------------------- placas por IA externa (sem API, custo zero)
+# <placa>_t<take>[_<app>].png|jpg|jpeg|webp; uma subpasta por app também vale (brutas/<app>/P01_t1.png)
+RE_PLACA_BRUTA = re.compile(r"^(?P<placa>[A-Za-z0-9-]+)_t(?P<take>\d+)(?:_(?P<provedor>[a-z0-9-]+))?\.(png|jpe?g|webp)$", re.I)
+EXT_IGNORADAS = (".json", ".csv", ".md", ".txt")
+DICAS_APPS = [
+    "Copilot, ChatGPT e Gemini não têm campo de proporção nem de prompt negativo: o texto já pede o formato "
+    "vertical 9:16 e diz o que evitar. Se a imagem vier quadrada ou deitada, peça de novo: \"make it vertical 9:16\".",
+    "Gere uma placa por conversa ou peça \"same person, same outfit\" na mesma conversa para manter a atleta igual.",
+    "Baixe no maior tamanho que o app oferecer (PNG se der). O servidor recorta o centro para o quadro do plano.",
+]
+
+
+def _placas_com_takes(pl: dict) -> list[dict]:
+    return [x for x in pl["placas"] if (x.get("takes") or 0) > 0]
+
+
+def _exigir_caminho_placas(p: Projeto, pl: dict, o_que: str) -> None:
+    p.exigir("G2", o_que)
+    if pl["video"].get("geracao") != "placas":
+        raise ValueError("o plano aprovado não usa o caminho de placas por IA externa (controle.video.geracao = "
+                         f"'{pl['video'].get('geracao', 'api')}'); para mudar, edite o plano e peça o G2 de novo")
+
+
+@mcp.tool(annotations=LOCAL)
+@_seguro
+def placas_pacote(slug: str) -> dict:
+    """Caminho de PLACAS (controle.video.geracao = 'placas'): grava o pacote de prompts de IMAGEM para a pessoa
+    gerar as placas numa IA externa (Copilot, ChatGPT, Gemini…), sem custo de API. Exige G2 válido.
+
+    Saída: entrega/pacote_placas.md (para ler e colar) e entrega/pacote_placas.json. Cada placa diz o texto a
+    colar (com formato vertical e o que evitar), tamanho, quantos takes o plano aprova, em que cenas entra e o
+    NOME do arquivo para salvar em assets/placas/brutas/ (<placa>_t<take>.png). Depois, rode placas_importar.
+    """
+    p = _proj(slug)
+    pl = _plano(p)
+    _exigir_caminho_placas(p, pl, "entregar o pacote de placas")
+    placas = _placas_com_takes(pl)
+    if not placas:
+        raise ValueError("o plano aprovado não tem placa com takes > 0 (controle.takes_por_placa)")
+    larg, alt = pl["resolucao"]
+    uso = {x["id"]: [c["id"] for c in pl["cenas"] if x["id"] in c["placas"]] for x in placas}
+    clipes = {c["placa_inicial"]: c for c in pl.get("clipes", []) if c.get("placa_inicial")}
+    formato = "vertical 9:16 portrait" if alt > larg else "horizontal 16:9 landscape" if larg > alt else "square 1:1"
+    itens = []
+    for x in placas:
+        texto = (f"{x['prompt'].strip()} Photorealistic photo, {formato} format, {larg}x{alt} pixels. "
+                 "Avoid: any text, letters, numbers, logos, watermarks, extra fingers, distorted hands.")
+        c = clipes.get(x["id"])
+        itens.append({"placa": x["id"], "cenas": uso[x["id"]], "takes_aprovados": x["takes"],
+                      "largura": larg, "altura": alt, "texto_para_colar": texto, "prompt": x["prompt"],
+                      "movimento_no_clipe": c and c["movimento"],
+                      "salvar_como": [f"assets/placas/brutas/{x['id']}_t{t}.png" for t in range(1, x["takes"] + 1)]})
+    pasta = p.dir / "entrega"
+    pasta.mkdir(exist_ok=True)
+    (pasta / "pacote_placas.json").write_text(json.dumps({"projeto": slug, "placas": itens},
+                                                         ensure_ascii=False, indent=2), encoding="utf-8")
+    linhas = [f"# Pacote de placas (imagens) · {slug}", "",
+              f"Tamanho do quadro: {larg}x{alt} ({formato}). Qualquer IA de imagem serve: Copilot, ChatGPT, Gemini…", "",
+              "Como usar:",
+              "1. Gere primeiro 2 ou 3 placas e confira se a personagem fica igual entre elas.",
+              "2. Para cada placa, cole o texto e gere até o número de takes aprovado.",
+              "3. Salve cada imagem com o nome indicado em assets/placas/brutas/ e peça para rodar placas_importar.",
+              "   Testando vários apps? Acrescente o nome do app no fim (P01_t1_copilot.png) ou use uma subpasta por app.",
+              "4. Recuse a imagem com texto, logo, marca d'água, mão com dedos errados ou rosto que o roteiro não mostra.",
+              "", "Dicas:"] + [f"- {d}" for d in DICAS_APPS] + [""]
+    for it in itens:
+        linhas += [f"## {it['placa']} · cenas {', '.join(it['cenas']) or '—'} · até {it['takes_aprovados']} take(s)", ""]
+        if it["movimento_no_clipe"]:
+            linhas += [f"Vai virar clipe com movimento `{it['movimento_no_clipe']}`: deixe margem nas bordas.", ""]
+        linhas += ["```text", it["texto_para_colar"], "```", "",
+                   "Salvar como: " + ", ".join(f"`{s}`" for s in it["salvar_como"]), ""]
+    (pasta / "pacote_placas.md").write_text("\n".join(linhas), encoding="utf-8")
+    (p.dir / "assets/placas/brutas").mkdir(parents=True, exist_ok=True)
+    p.registrar_evento("pacote de placas entregue", placas=len(itens))
+    return {"ok": True, "arquivos": ["entrega/pacote_placas.md", "entrega/pacote_placas.json"], "placas": len(itens),
+            "custo_usd": 0, "proximo": "a pessoa gera as placas na IA externa e salva em assets/placas/brutas/; "
+                                       "depois placas_importar"}
+
+
+@mcp.tool(annotations=SO_LEITURA)
+@_seguro
+def placas_importar(slug: str) -> dict:
+    """Confere as placas que a pessoa colocou em assets/placas/brutas/ contra o plano aprovado (nomes, takes,
+    proporção e tamanho). Não gasta nada e não altera arquivos. Aceita uma subpasta por app
+    (brutas/<app>/P01_t1.png) ou o sufixo no nome (brutas/P01_t1_<app>.png)."""
+    from PIL import Image
+
+    p = _proj(slug)
+    pl = _plano(p)
+    _exigir_caminho_placas(p, pl, "conferir as placas")
+    placas = {x["id"]: x for x in _placas_com_takes(pl)}
+    larg, alt = pl["resolucao"]
+    pasta = p.dir / "assets/placas/brutas"
+    encontrados, problemas, avisos, desconhecidos = [], [], [], []
+    for arq in sorted(pasta.rglob("*")) if pasta.exists() else []:
+        if not arq.is_file() or arq.suffix.lower() in EXT_IGNORADAS:
+            continue
+        rel = arq.relative_to(pasta).as_posix()
+        m = RE_PLACA_BRUTA.match(arq.name)
+        if len(arq.relative_to(pasta).parts) > 2 or not m or m["placa"] not in placas:
+            desconhecidos.append(rel)
+            continue
+        x, take = placas[m["placa"]], int(m["take"])
+        sub = arq.parent.name if arq.parent != pasta else None
+        try:
+            with Image.open(arq) as img:
+                w, h = img.size
+        except Exception:
+            problemas.append(f"{rel}: não abre como imagem")
+            continue
+        encontrados.append({"arquivo": f"assets/placas/brutas/{rel}", "placa": x["id"], "take": take,
+                            "provedor": "-".join(v for v in (sub, m["provedor"]) if v) or None, "largura": w, "altura": h})
+        if take > x["takes"]:
+            problemas.append(f"{rel}: take {take} passa dos {x['takes']} aprovados no plano")
+        if (w > h) != (larg > alt) and w != h:
+            problemas.append(f"{rel}: {w}x{h} está {'deitada' if w > h else 'em pé'}; o quadro é {larg}x{alt}")
+        elif abs(w / h - larg / alt) > 0.02:
+            avisos.append(f"{rel}: proporção {w}x{h} difere de {larg}x{alt}; o centro será recortado")
+        if min(w, h) < min(larg, alt) * 0.6:
+            problemas.append(f"{rel}: {w}x{h} pequena demais para {larg}x{alt} (ficaria borrada)")
+        elif w < larg or h < alt:
+            avisos.append(f"{rel}: {w}x{h} menor que {larg}x{alt}; vai ser ampliada")
+    faltando = [pid for pid in placas if pid not in {e["placa"] for e in encontrados}]
+    return {"ok": not problemas and not faltando, "encontrados": encontrados, "faltando": faltando,
+            "problemas": problemas, "avisos": avisos, "arquivos_fora_do_padrao": desconhecidos,
+            "proximo": "olhar realismo, mãos, texto e continuidade de cada take; copiar a escolhida para "
+                       "assets/placas/aprovadas/<placa>.png e pedir o G3"}
+
+
 # ---------------------------------------------------------------- voz (pago)
 def _voz_mod():
     """Provedor de voz em uso (VOZ_PROVEDOR): Azure Speech (padrão) ou Gemini TTS."""
@@ -559,9 +699,10 @@ def _sintetizar(p: Projeto, pl: dict, texto: str, voz: str, destino: Path, conte
 @mcp.tool(annotations=PAGO)
 @_seguro
 def voz_audicao(slug: str) -> dict:
-    """Grava a mesma frase com cada voz candidata do plano (locucao.vozes_audicao). Exige G5 válido."""
+    """Grava a mesma frase com cada voz candidata do plano (locucao.vozes_audicao). Exige G5 válido
+    (e, no caminho de placas, o G5L de legendas; fora dele o G5L fica dispensado)."""
     p = _proj(slug)
-    p.exigir("G5", "gravar a audição de vozes")
+    p.exigir("G5L", "gravar a audição de vozes")
     pl = _plano(p)
     loc = pl["locucao"]
     vozes = loc.get("vozes_audicao") or _voz_mod().VOZES_AUDICAO_PADRAO

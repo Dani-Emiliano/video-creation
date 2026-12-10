@@ -22,8 +22,12 @@ DURACOES_CLIPE_S = (4, 6, 8)  # confirme na documentação do modelo de vídeo e
 RESOLUCOES_VIDEO = ("720p", "1080p")
 # "api": o servidor gera os clipes (video_gerar, pago). "manual": o servidor entrega o pacote de prompts (video_pacote)
 # para a pessoa gerar num app de vídeo por assinatura, e depois confere os arquivos (video_importar). Custo de API zero.
-GERACOES_VIDEO = ("api", "manual")
+# "placas": a pessoa gera as PLACAS (imagens) numa IA externa (placas_pacote / placas_importar) e o Python
+# transforma cada placa aprovada num clipe 2,5D (nucleo_video.clipes_de_placas). Custo de API zero.
+GERACOES_VIDEO = ("api", "manual", "placas")
 DURACAO_MAX_MANUAL_S = 15
+# Movimentos de câmera 2,5D aceitos no modo "placas" (ver nucleo_video.clipes_de_placas.MOVIMENTOS).
+MOVIMENTOS_PLACA = ("push_in", "pull_out", "pan_esquerda", "pan_direita", "subir", "descer", "parado")
 # Palavras que indicam pedido de texto dentro da imagem gerada (risco: texto ilegível/errado).
 _RE_TEXTO = re.compile(r"[\"“”'].{2,}[\"“”']|\b(text|written|caption|logo|sign that says|lettering)\b", re.I)
 _RE_SEM_TEXTO = re.compile(r"\b(no|without) (text|words|letters|lettering|logos?)\b|sem (texto|logos?)", re.I)
@@ -73,7 +77,7 @@ def normalizar(plano: dict) -> dict:
     vid = ctl.get("video") or {}
     clipes = [{"id": c["id"], "cena": c.get("cena"), "prompt": c.get("prompt", ""), "placa_inicial": c.get("placa_inicial"),
                "duracao_s": c.get("duracao_s", 8), "takes": c.get("takes", 1), "seed": c.get("seed"),
-               "negativo": c.get("negativo")} for c in vid.get("clipes", [])]
+               "negativo": c.get("negativo"), "movimento": c.get("movimento", "push_in")} for c in vid.get("clipes", [])]
     creditos = ctl.get("creditos") or " ".join(l for c in cenas for l in c["texto_na_tela"] if "ilustrativ" in l.lower())
     return {"formato": "oficial", "projeto": ctl.get("projeto"), "versao": plano.get("versao_plano"),
             "duracao_s": pm.duracao_s, "fps": pm.fps, "resolucao": list(pm.tam),
@@ -126,8 +130,10 @@ def _validar_clipes(n: dict, erros: list[str], avisos: list[str]) -> None:
     clipes = n.get("clipes") or []
     if not clipes:
         return
-    manual = n["video"].get("geracao", "api") == "manual"
-    if n["video"].get("geracao", "api") not in GERACOES_VIDEO:
+    geracao = n["video"].get("geracao", "api")
+    manual = geracao == "manual"
+    de_placas = geracao == "placas"
+    if geracao not in GERACOES_VIDEO:
         erros.append(f"controle.video.geracao deve ser uma de {GERACOES_VIDEO}")
     if n["video"]["resolucao"] not in RESOLUCOES_VIDEO:
         erros.append(f"controle.video.resolucao deve ser uma de {RESOLUCOES_VIDEO}")
@@ -138,24 +144,34 @@ def _validar_clipes(n: dict, erros: list[str], avisos: list[str]) -> None:
     placas = {p["id"] for p in n["placas"]}
     for c in clipes:
         i = c["id"]
-        if not c["prompt"]:
+        if not c["prompt"] and not de_placas:  # no modo placas o prompt é o da placa
             erros.append(f"clipe {i} sem prompt")
         if c["cena"] not in cenas:
             erros.append(f"clipe {i} aponta para a cena {c['cena']}, que não existe")
         if c["placa_inicial"] and c["placa_inicial"] not in placas:
             erros.append(f"clipe {i} usa a placa inicial {c['placa_inicial']}, que não existe no plano")
-        if manual:  # o app de vídeo decide as durações aceitas; só limitamos a faixa
+        if de_placas:
+            if not c["placa_inicial"]:
+                erros.append(f"clipe {i}: no modo 'placas' todo clipe precisa de placa_inicial (a imagem que ele anima)")
+            if c["movimento"] not in MOVIMENTOS_PLACA:
+                erros.append(f"clipe {i}: movimento '{c['movimento']}' desconhecido (use {MOVIMENTOS_PLACA})")
+            if c["takes"] != 1:
+                erros.append(f"clipe {i}: no modo 'placas' o clipe é feito por programa, sempre igual; use takes = 1 "
+                             "(as variações ficam nos takes da placa)")
+            if not isinstance(c["duracao_s"], (int, float)) or not 0 < c["duracao_s"] <= DURACAO_MAX_MANUAL_S:
+                erros.append(f"clipe {i}: duração {c['duracao_s']}s fora da faixa 0–{DURACAO_MAX_MANUAL_S}s")
+        elif manual:  # o app de vídeo decide as durações aceitas; só limitamos a faixa
             if not isinstance(c["duracao_s"], int) or not 1 <= c["duracao_s"] <= DURACAO_MAX_MANUAL_S:
                 erros.append(f"clipe {i}: duração {c['duracao_s']}s fora da faixa 1–{DURACAO_MAX_MANUAL_S}s")
         elif c["duracao_s"] not in DURACOES_CLIPE_S:
             erros.append(f"clipe {i}: duração {c['duracao_s']}s não permitida (use {DURACOES_CLIPE_S})")
-        if not isinstance(c["takes"], int) or not 1 <= c["takes"] <= 6:
+        if not de_placas and (not isinstance(c["takes"], int) or not 1 <= c["takes"] <= 6):
             erros.append(f"clipe {i}: takes deve ser de 1 a 6")
         cena = cenas.get(c["cena"])
         if cena and c["duracao_s"] + TOLERANCIA_S < cena["duracao_s"]:
             avisos.append(f"clipe {i} ({c['duracao_s']}s) é mais curto que a cena {c['cena']} ({cena['duracao_s']}s): "
                           "vai faltar imagem; use clipe mais longo ou corte a cena")
-        if not c["placa_inicial"]:
+        if not c["placa_inicial"] and not de_placas:
             avisos.append(f"clipe {i} sem placa inicial: a atleta e a medalha podem variar entre clipes")
 
 
@@ -172,10 +188,12 @@ def estimar_custo(plano: dict, precos: dict) -> dict:
     audicao = (loc.get("frase_audicao") or "") * len(loc.get("vozes_audicao") or [])
     # Margem para 2 regravações de locução completa.
     chars = len(audicao) + 3 * len(falas)
-    custo_img = round(n_imagens * preco_img, 4)
+    geracao = (plano.get("video") or {}).get("geracao")
+    # No modo "placas" as imagens são geradas pela pessoa numa IA externa: nada passa pela API nem pelo teto.
+    custo_img = 0.0 if geracao == "placas" else round(n_imagens * preco_img, 4)
     custo_fala = round(chars / 1_000_000 * preco_fala, 4)
     seg_video = sum((c["takes"] if isinstance(c["takes"], int) else 0) * c["duracao_s"] for c in plano.get("clipes", []))
-    manual = (plano.get("video") or {}).get("geracao") == "manual"
+    manual = geracao in ("manual", "placas")
     custo_video = 0.0 if manual else round(seg_video * precos.get("veo", {}).get("por_segundo_usd", 0.12), 4)
     return {
         "imagens": n_imagens,
@@ -184,7 +202,8 @@ def estimar_custo(plano: dict, precos: dict) -> dict:
         "fala_usd": custo_fala,
         "video_segundos_com_takes": seg_video,
         "video_usd": custo_video,
-        "video_geracao": "manual (app por assinatura, fora do teto)" if manual else "api",
+        "video_geracao": {"manual": "manual (app por assinatura, fora do teto)",
+                          "placas": "placas por IA externa + 2,5D em Python (fora do teto)"}.get(geracao, "api"),
         "total_usd": round(custo_img + custo_fala + custo_video, 4),
         "aviso": "Estimativa com preços de referência; confirme os preços (Azure e Gemini API) em precos.json.",
     }
