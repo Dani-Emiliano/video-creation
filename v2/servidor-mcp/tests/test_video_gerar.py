@@ -91,3 +91,14 @@ async def test_video_gerar_simulado(tmp_path, monkeypatch):
 
         st = await _chamar(c, "projeto_status", slug="video_exemplo")
         assert st["custos"]["comprometido_usd"] == 0  # simulação não gasta
+
+
+def test_plano_jiu_jitsu_v2_valida_e_cabe_no_teto():
+    plano = json.loads((Path(__file__).resolve().parents[2] / "modelos" / "jiu-jitsu-bastidores" / "plano_midia.json")
+                       .read_text(encoding="utf-8"))
+    r = plano_mod.validar(plano, PRECOS_PADRAO)
+    assert r["ok"], r["erros"]
+    assert r["custo"]["imagens"] == 0 and r["custo"]["video_segundos_com_takes"] == 88
+    assert r["custo"]["total_usd"] < plano["controle"]["teto_custo_usd"]
+    n = plano_mod.normalizar(plano)
+    assert {c["cena"] for c in n["clipes"]} == {f"C{i}" for i in range(1, 10)}

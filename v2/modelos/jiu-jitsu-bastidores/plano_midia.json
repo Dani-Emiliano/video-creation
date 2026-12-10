@@ -1,0 +1,646 @@
+{
+  "versao_plano": "plano-midia-jiu-jitsu-v3-veo",
+  "notas_g2": {
+    "precos": "Os preços são de referência do servidor: projetos/precos.json não existe. Estimativa recalculada para 1088x1920 (~1,26x o custo por imagem da referência de 864x1536): 26 imagens x ~US$ 0,063 = ~US$ 1,64, mais voz ~US$ 0,03 = ~US$ 1,67 contra teto de US$ 15.",
+    "desvio_c9b": "Mostrar à pessoa no G2: o crédito 'Dados ilustrativos.' fica em entrada própria C9B (28,5–30,0 s), sem voz e sem legenda (o SRT termina em 28,5 s), sobre M0 a ~5% de brilho, sem corte seco a partir do fade de C9 (27,5–28,5 s), crédito legível (~40 px, branco sobre quase preto) e nenhum quadro 100% preto sem texto.",
+    "telas_provisorias": "tela_celular (C2) e tela_tablet (C6) são provisórias: recalibrar pelos 4 cantos reais da placa aprovada após o G3.",
+    "caixas_txt": "Cenas sem texto de tela (C1, C3, C4, C5, C7, C8, C9) não têm caixa TXT-*, para não colidir com a legenda. Legendas de C3 e C9 quebram em 2 linhas na faixa_legenda.",
+    "resolucao": "C2 e C6 (e todas as placas, pois o schema tem um só tamanho) em 1088x1920. Zoom de C6 limitado a ~110%; nitidez leve depois da ampliação.",
+    "triagem_g3": "Checklist por placa: (a) rosto/olhos visíveis; (b) texto ou logos espúrios; (c) tom do cabelo azul elétrico distinto da faixa azul-marinho; (d) medalha lisa com fita cinza em M0 e F1; (e) mãos com cinco dedos em F4, F6 e M0. Ressalva: FLUX não usa prompt negativo; o bloco 'negativo' vai no fim do prompt positivo (o schema não o separa) e pode induzir justamente esses elementos, então a mitigação real é esta triagem."
+  },
+  "controle": {
+    "projeto": "jiu-jitsu-bastidores",
+    "teto_custo_usd": 15,
+    "imagem": {
+      "largura": 1088,
+      "altura": 1920,
+      "max_palavras_prompt": 120
+    },
+    "takes_por_placa": {
+      "M0": 0,
+      "F1": 0,
+      "F2": 0,
+      "F3": 0,
+      "F4": 0,
+      "F5": 0,
+      "F6": 0,
+      "F7": 0,
+      "F8": 0,
+      "P1": 0
+    },
+    "blocos_por_placa": {
+      "M0": [
+        "estilo",
+        "personagem",
+        "cabelo"
+      ],
+      "F1": [
+        "estilo",
+        "personagem",
+        "cabelo"
+      ],
+      "F2": [
+        "estilo",
+        "roupa",
+        "telas"
+      ],
+      "F3": [
+        "estilo",
+        "personagem",
+        "cabelo",
+        "tatame"
+      ],
+      "F4": [
+        "estilo",
+        "roupa"
+      ],
+      "F5": [
+        "estilo",
+        "personagem",
+        "cabelo"
+      ],
+      "F6": [
+        "estilo",
+        "roupa",
+        "telas"
+      ],
+      "F7": [
+        "estilo",
+        "personagem",
+        "cabelo",
+        "tatame"
+      ],
+      "F8": [
+        "estilo",
+        "personagem",
+        "cabelo",
+        "tatame"
+      ],
+      "P1": [
+        "estilo",
+        "tatame"
+      ]
+    },
+    "voz": {
+      "idioma": "en-US",
+      "vozes_audicao": [
+        "Kore",
+        "Aoede",
+        "Leda"
+      ],
+      "cenas_audicao": [
+        "C8",
+        "C9"
+      ]
+    },
+    "creditos": "Dados ilustrativos.",
+    "folga_teto": "V2: sem imagens (takes_por_placa = 0); 9 clipes de 4 s, 22 takes = 88 s de vídeo a ~US$ 0,10–0,12/s (Veo 3.1 Fast, 720p) = ~US$ 8,8–10,6, mais voz (~US$ 0,03). Teto US$ 15. Preços de blogs de terceiros: confirme. Os takes por clipe são o limite real de gasto e só mudam com novo G2. Vozes de audição em nomes do Gemini TTS (VOZ_PROVEDOR=gemini); para Azure, troque por en-US-Ava:DragonHDLatestNeural etc.",
+    "video": {
+      "resolucao": "720p",
+      "proporcao": "9:16",
+      "clipes": [
+        {
+          "id": "V1",
+          "cena": "C1",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. Championship podium without numbers, close-up of a smooth plain gold medal disc, no engraving, light neutral gray ribbon, hanging from a hand of a caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, seen from behind and side, blurred blue curls at the frame edge. Blurred gym and crowd, no banners, warm spotlight. vivid electric blue hair, brighter and lighter than the dark navy blue belt. Camera: Slow push-in on the medal, the hanging medal swings very slightly. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 3,
+          "seed": 1000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi, engraving on the medal, blue ribbon"
+        },
+        {
+          "id": "V2",
+          "cena": "C2",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. Dark bedroom before dawn, smartphone propped upright against a book on a nightstand, screen facing camera, nearly frontal, whole phone and screen framed within the frame, screen off, black glass, no text, no icons. Behind it a folded black gi, dark navy blue belt, plain gi no patches, belt coiled on top, and a training backpack. Cold blue tones, raking cool light from a window gap reveals the cloth weave. Eye-level angle, shallow depth of field, no people. Camera: Fade in from darkness, then a slow push-in on the phone. Nothing on the screen changes, the screen stays off. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 2,
+          "seed": 2000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi"
+        },
+        {
+          "id": "V3",
+          "cena": "C3",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. Tight shot of the back and shoulders of a caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, on a plain mat, no markings, in a gym at dawn. Warm natural light from high windows with soft side rim light revealing the gi weave and the belt. A training partner in a plain white gi only partly visible at the frame edge, blurred silhouette. No grappling. vivid electric blue hair, brighter and lighter than the dark navy blue belt. Camera: Camera drifts slowly from left to right, shoulders and back move with calm breathing, the partner in white moves in the background. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 2,
+          "seed": 3000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi"
+        },
+        {
+          "id": "V4",
+          "cena": "C4",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. Kitchen counter in soft morning window light, close-up of hands only, wearing black gi, dark navy blue belt, plain gi no patches, packing a simple meal of rice, chicken and vegetables into a clear unlabeled container. No packaging, no brands, no people visible. Camera: Slow push-in on the hands as they close the container. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 3,
+          "seed": 4000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi"
+        },
+        {
+          "id": "V5",
+          "cena": "C5",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. A caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, in silhouette against a gym window, pulling a heavy plain naval rope, sweat and effort, side view. Strong backlight with lateral rim light keeping the curly mullet contour readable. Conditioning area, plain black equipment. vivid electric blue hair, brighter and lighter than the dark navy blue belt. Camera: Slight lateral drift, the woman pulls the rope in a steady rhythm. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 2,
+          "seed": 5000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi"
+        },
+        {
+          "id": "V6",
+          "cena": "C6",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. Quiet room in soft afternoon window light, medium close shot. Hands only, wearing black gi, dark navy blue belt, plain gi no patches, beside a tablet resting on a stand, facing camera, screen off, black glass, no text, no icons, all four corners visible, uniform black screen. An open notebook beside it, a dark navy blue belt on the table. Camera: Static shot, a hand slowly turns a notebook page, the tablet screen stays off. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 3,
+          "seed": 6000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi"
+        },
+        {
+          "id": "V7",
+          "cena": "C7",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. End of training on a plain mat, no markings. A coach seen from behind in a plain t-shirt rests a hand on the shoulder of a caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, seen from behind. Teammates blurred in the background, stretching and clapping hands. Low warm late-afternoon light. vivid electric blue hair, brighter and lighter than the dark navy blue belt. Camera: Slow push-in, the coach's hand stays on her shoulder, teammates move softly in the background. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 2,
+          "seed": 7000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi"
+        },
+        {
+          "id": "V8",
+          "cena": "C8",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. Championship arena, tension before the fight. A caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, seen from behind on a plain mat, no markings. Her coach crouches at the corner, back turned, making a guiding gesture. Blurred crowd, no banners. Bright arena light with side rim light on the mullet. vivid electric blue hair, brighter and lighter than the dark navy blue belt. Camera: Slow push-in with slight lateral drift, the coach gestures calmly, the crowd stays blurred. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 2,
+          "seed": 8000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi"
+        },
+        {
+          "id": "V9",
+          "cena": "C9",
+          "prompt": "Photorealistic documentary video, vertical 9:16 frame. Close-up of two hands holding a smooth plain gold medal disc, no engraving, light neutral gray ribbon, against the chest. Subject: caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible. Head cropped out of frame, only blue curls at the top edge. Warm rim light with soft frontal fill keeps the gi weave visible, dark background. vivid electric blue hair, brighter and lighter than the dark navy blue belt. Camera: Slow push-in on the medal held against the chest, the hands tighten gently. No text, no logos.",
+          "duracao_s": 4,
+          "takes": 3,
+          "seed": 9000,
+          "negativo": "text, letters, numbers, logos, subtitles, watermark, visible face, facial features, extra fingers, deformed hands, patches on the gi, engraving on the medal, blue ribbon"
+        }
+      ]
+    }
+  },
+  "especificacoes_gerais": {
+    "formato": "9:16",
+    "resolucao": "1080x1920",
+    "fps": 30,
+    "nota_imagem": "O schema aceita um só tamanho por plano: todas as placas são geradas em 1088x1920 (múltiplos de 16, ~9:16) e recortadas 4 px de cada lado para 1080x1920 na composição, sem ampliação. Nitidez leve depois do zoom. O zoom de C6 fica limitado a ~110%.",
+    "paleta": {
+      "preto_quimono": "#121212",
+      "azul_marinho_faixa": "#14213D",
+      "azul_eletrico_cabelo": "#1F6FFF",
+      "dourado_medalha": "#D4AF37",
+      "cinza_fita": "#C9CCD1",
+      "areia_academia": "#D9C7A7",
+      "noite_azulada": "#0B1626",
+      "branco_quente": "#F4EEE4"
+    },
+    "tipografia": "Legenda em semibold de 48 px, branca com contorno escuro; crédito final em 40 px.",
+    "caixas_globais_px": {
+      "margem_segura": {
+        "x": [
+          60,
+          1020
+        ],
+        "y": [
+          120,
+          1800
+        ]
+      },
+      "faixa_legenda": {
+        "x": [
+          90,
+          990
+        ],
+        "y": [
+          1400,
+          1580
+        ]
+      }
+    },
+    "idiomas": "Locução en-US, legenda pt-BR queimada na imagem (exceto no crédito final).",
+    "nota_dados": "Números exibidos (05:00 em C2, marcações em C6) são ilustrativos; o crédito diz isso em 28,5–30 s."
+  },
+  "blocos_fixos_continuidade": {
+    "estilo": "Photorealistic documentary photograph, vertical 9:16 frame.",
+    "personagem": "caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible",
+    "cabelo": "vivid electric blue hair, brighter and lighter than the dark navy blue belt",
+    "roupa": "black gi, dark navy blue belt, plain gi no patches",
+    "tatame": "plain mat, no markings",
+    "telas": "screen off, black glass, no text, no icons",
+    "negativo": "No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury.",
+    "uso": "Copiados palavra por palavra conforme controle.blocos_por_placa; negativo no fim de todos os prompts. O nome da atleta nunca entra em prompt. Rosto nunca visível. Cabelo azul elétrico e faixa azul-marinho em tons distintos."
+  },
+  "geracao_flux": {
+    "modelo": "FLUX.2-pro (Azure AI Foundry)",
+    "ordem": "M0 primeiro (é a imagem de C9 e a referência da medalha para F1); depois as demais.",
+    "placas": [
+      {
+        "id": "M0",
+        "grupo_continuidade": "medalha_atleta"
+      },
+      {
+        "id": "F1",
+        "grupo_continuidade": "medalha_atleta"
+      },
+      {
+        "id": "F2",
+        "grupo_continuidade": "quarto"
+      },
+      {
+        "id": "F3",
+        "grupo_continuidade": "atleta"
+      },
+      {
+        "id": "F4",
+        "grupo_continuidade": "maos"
+      },
+      {
+        "id": "F5",
+        "grupo_continuidade": "atleta"
+      },
+      {
+        "id": "F6",
+        "grupo_continuidade": "maos"
+      },
+      {
+        "id": "F7",
+        "grupo_continuidade": "atleta"
+      },
+      {
+        "id": "F8",
+        "grupo_continuidade": "atleta"
+      },
+      {
+        "id": "P1",
+        "grupo_continuidade": "tablet_conteudo"
+      }
+    ]
+  },
+  "audio_geral": {
+    "locucao": {
+      "idioma": "en-US",
+      "formato": "WAV 48 kHz, 16 bits, mono, um arquivo por cena",
+      "regra_c9": "C9 tem 8 palavras faladas (~2,3 palavras/s em 3,5 s). Limite duro: a voz de C9 termina em <= 28,5 s; se a voz de teste passar disso, regerar.",
+      "regra_duracao_fala": "Se uma fala passar de 2,7 s (fim > inicio_fala_s + 2,7), regerar a voz com texto/ritmo ajustado; nunca invadir a cena seguinte. C4 tem 6 palavras (~2,3/s); C2 e C7, 6 palavras. Medir a duração real de cada WAV antes de montar.",
+      "regra_c8": "A voz de C8 termina por volta de 24,7 s (pausa de ~0,3 s antes de C9)."
+    },
+    "trilha": "Nenhuma. Só sons ambiente leves: alarme (C2), respiração e tatame (C3, C5), ruído de cozinha/academia (C4), torcida distante (C1, C8, C9).",
+    "mixagem": "-16 LUFS e -1 dBTP"
+  },
+  "legendas": {
+    "queimada_na_imagem": true,
+    "omitida": "C9B",
+    "srt": "1\n00:00:00,000 --> 00:00:03,000\nVocê vê a medalha.\n\n2\n00:00:03,000 --> 00:00:06,000\nEu vejo o despertador às cinco.\n\n3\n00:00:06,000 --> 00:00:10,000\nTreino de madrugada, com minha equipe.\n\n4\n00:00:10,000 --> 00:00:13,000\nCada refeição faz parte.\n\n5\n00:00:13,000 --> 00:00:16,000\nCondicionamento que ninguém aplaude.\n\n6\n00:00:16,000 --> 00:00:19,000\nEstudar lutas também é treino.\n\n7\n00:00:19,000 --> 00:00:22,000\nTreinador e equipe me levam junto.\n\n8\n00:00:22,000 --> 00:00:25,000\nEntão chega a final.\n\n9\n00:00:25,000 --> 00:00:28,500\nVeja a medalha. Acompanhe os bastidores.\n"
+  },
+  "plano_midia": [
+    {
+      "id_cena": "C1",
+      "inicio_s": 0.0,
+      "fim_s": 3.0,
+      "duracao_segundos": 3.0,
+      "tipo_midia": "foto_animada_2_5d",
+      "descricao_visual": "Pódio de campeonato sem números nem texto. Close na medalha dourada (a mesma de C9) pendurada na mão da atleta, de costas e de lado, rosto fora de quadro, mullet azul desfocado na borda. Fundo desfocado de ginásio e torcida, sem faixas nem placas, luz quente de refletor. Único brilho dourado.",
+      "texto_na_tela": null,
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "F1",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. Championship podium without numbers, close-up of a smooth plain gold medal disc, no engraving, light neutral gray ribbon, hanging from a hand of a caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, seen from behind and side, blurred blue curls at the frame edge. Blurred gym and crowd, no banners, warm spotlight. vivid electric blue hair, brighter and lighter than the dark navy blue belt. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {},
+        "camera": "Push-in lento na medalha, de 100% para 108%.",
+        "timeline": [
+          "0,00–3,00: push-in lento na medalha",
+          "0,20: início da locução"
+        ]
+      },
+      "audio": {
+        "fala": "You see the medal.",
+        "arquivo_vo": "assets/audio/vo/c1_vo_en.wav",
+        "inicio_fala_s": 0.2,
+        "legenda_pt": "Você vê a medalha.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C2",
+      "inicio_s": 3.0,
+      "fim_s": 6.0,
+      "duracao_segundos": 3.0,
+      "tipo_midia": "foto_com_tela_composta",
+      "descricao_visual": "Quarto escuro de madrugada. Celular apoiado em pé contra um livro sobre o criado-mudo, de frente ou quase de frente, tela apagada (vidro preto, sem texto nem ícones) e inteira no enquadramento; ao fundo, quimono preto liso dobrado com a faixa azul-marinho enrolada por cima, e mochila de treino. Sem pessoas, tons azulados frios; luz rasante fria revela a trama do tecido. O brilho do alarme e o '05:00' ilustrativo entram na composição (homografia), com glow e luz azulada no criado-mudo.",
+      "texto_na_tela": "05:00",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "F2",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. Dark bedroom before dawn, smartphone propped upright against a book on a nightstand, screen facing camera, nearly frontal, whole phone and screen framed within the frame, screen off, black glass, no text, no icons. Behind it a folded black gi, dark navy blue belt, plain gi no patches, belt coiled on top, and a training backpack. Cold blue tones, raking cool light from a window gap reveals the cloth weave. Eye-level angle, shallow depth of field, no people. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C2": {
+            "x": 340,
+            "y": 900,
+            "w": 400,
+            "h": 160
+          },
+          "tela_celular": {
+            "x": 290,
+            "y": 780,
+            "w": 500,
+            "h": 760,
+            "provisoria": true
+          }
+        },
+        "camera": "Fade vindo do escuro em 3,00–3,30, depois zoom no celular de 100% para 112% (placa gerada em 1088x1920).",
+        "timeline": [
+          "3,00–3,30: fade vindo do escuro",
+          "3,30: início da locução",
+          "3,40–3,80: brilho do alarme acende na tela",
+          "3,80: texto 05:00 (ilustrativo)",
+          "3,30–6,00: zoom no celular"
+        ]
+      },
+      "audio": {
+        "fala": "I see the alarm at five.",
+        "arquivo_vo": "assets/audio/vo/c2_vo_en.wav",
+        "inicio_fala_s": 3.3,
+        "legenda_pt": "Eu vejo o despertador às cinco.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C3",
+      "inicio_s": 6.0,
+      "fim_s": 10.0,
+      "duracao_segundos": 4.0,
+      "tipo_midia": "foto_animada_2_5d",
+      "descricao_visual": "Plano fechado das costas e ombros da atleta (mullet azul legível na nuca, quimono preto liso, faixa azul-marinho) em tatame liso ao amanhecer, luz natural quente de janelas altas com luz lateral suave que preserva a trama do quimono. A colega (quimono branco liso) aparece só parcialmente na borda, ou como silhueta desfocada em contraluz. Sem agarre completo de dois corpos; rostos ocultos.",
+      "texto_na_tela": null,
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "F3",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. Tight shot of the back and shoulders of a caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, on a plain mat, no markings, in a gym at dawn. Warm natural light from high windows with soft side rim light revealing the gi weave and the belt. A training partner in a plain white gi only partly visible at the frame edge, blurred silhouette. No grappling. vivid electric blue hair, brighter and lighter than the dark navy blue belt. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {},
+        "camera": "Paralaxe lateral sobre o tatame, da esquerda para a direita.",
+        "timeline": [
+          "6,00–10,00: paralaxe lateral",
+          "6,20: início da locução"
+        ]
+      },
+      "audio": {
+        "fala": "Dawn training, rolling with my team.",
+        "arquivo_vo": "assets/audio/vo/c3_vo_en.wav",
+        "inicio_fala_s": 6.2,
+        "legenda_pt": "Treino de madrugada, com minha equipe.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C4",
+      "inicio_s": 10.0,
+      "fim_s": 13.0,
+      "duracao_segundos": 3.0,
+      "tipo_midia": "foto_animada_2_5d",
+      "descricao_visual": "Bancada de cozinha, luz da manhã. Mãos montam uma marmita simples (arroz, frango, legumes) em pote transparente sem rótulo. Sem embalagens de marca; rosto fora de quadro.",
+      "texto_na_tela": null,
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "F4",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. Kitchen counter in soft morning window light, close-up of hands only, wearing black gi, dark navy blue belt, plain gi no patches, packing a simple meal of rice, chicken and vegetables into a clear unlabeled container. No packaging, no brands, no people visible. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {},
+        "camera": "Push-in suave nas mãos, de 100% para 106%.",
+        "timeline": [
+          "10,00–13,00: push-in suave nas mãos",
+          "10,20: início da locução"
+        ]
+      },
+      "audio": {
+        "fala": "Every meal is part of it.",
+        "arquivo_vo": "assets/audio/vo/c4_vo_en.wav",
+        "inicio_fala_s": 10.2,
+        "legenda_pt": "Cada refeição faz parte.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C5",
+      "inicio_s": 13.0,
+      "fim_s": 16.0,
+      "duracao_segundos": 3.0,
+      "tipo_midia": "foto_animada_2_5d",
+      "descricao_visual": "Área de condicionamento da academia: a atleta em silhueta, contraluz da janela, puxa corda naval. Contorno do mullet azul legível na silhueta, com luz de recorte lateral para o azul não virar preto. Suor e esforço, rosto não visível. Equipamento sem marcas.",
+      "texto_na_tela": null,
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "F5",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. A caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, in silhouette against a gym window, pulling a heavy plain naval rope, sweat and effort, side view. Strong backlight with lateral rim light keeping the curly mullet contour readable. Conditioning area, plain black equipment. vivid electric blue hair, brighter and lighter than the dark navy blue belt. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {},
+        "camera": "Paralaxe lateral com leve push-in, de 100% para 104%.",
+        "timeline": [
+          "13,00–16,00: paralaxe lateral e leve push-in",
+          "13,20: início da locução"
+        ]
+      },
+      "audio": {
+        "fala": "Conditioning nobody applauds.",
+        "arquivo_vo": "assets/audio/vo/c5_vo_en.wav",
+        "inicio_fala_s": 13.2,
+        "legenda_pt": "Condicionamento que ninguém aplaude.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C6",
+      "inicio_s": 16.0,
+      "fim_s": 19.0,
+      "duracao_segundos": 3.0,
+      "tipo_midia": "foto_com_tela_composta",
+      "descricao_visual": "Tarde, descanso e estudo: sala silenciosa com luz suave de janela. Mãos de atleta (faixa azul-marinho sobre a mesa) ao lado de um tablet apoiado num suporte (sem segurar), caderno aberto ao lado, rosto fora de quadro. Tablet com tela apagada na foto; o conteúdo é composto por homografia a partir da placa P1 (silhuetas sem rosto em tatame, plano aberto, ou fundo abstrato, sem luta real), com linha do tempo e marcações ilustrativas sem texto e brilho de tela.",
+      "texto_na_tela": null,
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "F6",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. Quiet room in soft afternoon window light, medium close shot. Hands only, wearing black gi, dark navy blue belt, plain gi no patches, beside a tablet resting on a stand, facing camera, screen off, black glass, no text, no icons, all four corners visible, uniform black screen. An open notebook beside it, a dark navy blue belt on the table. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          },
+          {
+            "id": "P1",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. Wide shot of two faceless dark silhouettes of athletes standing apart on a plain mat, no markings, in a dim gym, softly blurred abstract warm background, no real fight, no faces. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C6": {
+            "x": 90,
+            "y": 220,
+            "w": 900,
+            "h": 140
+          },
+          "tela_tablet": {
+            "x": 190,
+            "y": 620,
+            "w": 700,
+            "h": 520,
+            "provisoria": true
+          }
+        },
+        "camera": "Zoom no tablet por homografia 2,5D, de 100% para 110% (limitado por resolução; nitidez leve depois).",
+        "timeline": [
+          "16,00: tablet com tela apagada",
+          "16,20: início da locução",
+          "16,30–16,60: tela acende com P1 composta",
+          "16,60–18,60: linha do tempo e marcações ilustrativas",
+          "16,30–19,00: zoom no tablet"
+        ]
+      },
+      "audio": {
+        "fala": "Studying fights is training too.",
+        "arquivo_vo": "assets/audio/vo/c6_vo_en.wav",
+        "inicio_fala_s": 16.2,
+        "legenda_pt": "Estudar lutas também é treino.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C7",
+      "inicio_s": 19.0,
+      "fim_s": 22.0,
+      "duracao_segundos": 3.0,
+      "tipo_midia": "foto_animada_2_5d",
+      "descricao_visual": "Fim do treino do fim da tarde, no tatame liso. O treinador, de costas, camiseta lisa sem marca, apoia a mão no ombro da atleta (de costas, mullet azul visível); colegas ao fundo, desfocados, alongando e batendo as mãos. Luz quente baixa.",
+      "texto_na_tela": null,
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "F7",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. End of training on a plain mat, no markings. A coach seen from behind in a plain t-shirt rests a hand on the shoulder of a caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, seen from behind. Teammates blurred in the background, stretching and clapping hands. Low warm late-afternoon light. vivid electric blue hair, brighter and lighter than the dark navy blue belt. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {},
+        "camera": "Push-in lento de 100% para 105%, com paralaxe sutil.",
+        "timeline": [
+          "19,00–22,00: push-in lento e paralaxe sutil",
+          "19,20: início da locução"
+        ]
+      },
+      "audio": {
+        "fala": "My coach and team carry me.",
+        "arquivo_vo": "assets/audio/vo/c7_vo_en.wav",
+        "inicio_fala_s": 19.2,
+        "legenda_pt": "Treinador e equipe me levam junto.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C8",
+      "inicio_s": 22.0,
+      "fim_s": 25.0,
+      "duracao_segundos": 3.0,
+      "tipo_midia": "foto_animada_2_5d",
+      "descricao_visual": "Ginásio de campeonato, tensão antes da luta. A atleta de costas (mullet azul visível) no tatame liso de competição, o treinador agachado no córner, de costas, gesto de orientação. Torcida desfocada, sem faixas, logos ou placas.",
+      "texto_na_tela": null,
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "F8",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. Championship arena, tension before the fight. A caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible, seen from behind on a plain mat, no markings. Her coach crouches at the corner, back turned, making a guiding gesture. Blurred crowd, no banners. Bright arena light with side rim light on the mullet. vivid electric blue hair, brighter and lighter than the dark navy blue belt. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {},
+        "camera": "Push-in lento de 100% para 106%, com paralaxe lateral.",
+        "timeline": [
+          "22,00–25,00: push-in lento e paralaxe lateral",
+          "22,20–24,70: locução (termina por volta de 24,7 s)"
+        ]
+      },
+      "audio": {
+        "fala": "Then comes the final.",
+        "arquivo_vo": "assets/audio/vo/c8_vo_en.wav",
+        "inicio_fala_s": 22.2,
+        "legenda_pt": "Então chega a final.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C9",
+      "inicio_s": 25.0,
+      "fim_s": 28.5,
+      "duracao_segundos": 3.5,
+      "tipo_midia": "foto_animada_2_5d",
+      "descricao_visual": "Close nas mãos da atleta segurando a medalha de ouro (disco liso, sem gravação, fita cinza-clara, nunca azul) no peito do quimono preto liso, rosto fora de quadro, cachos azuis do mullet na borda superior se o enquadramento permitir. Luz quente de recorte com preenchimento frontal suave. Único momento dourado. É a imagem M0, gerada primeiro como referência da medalha para C1. Escurece de 27,50 a 28,50 s.",
+      "texto_na_tela": null,
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "M0",
+            "prompt_en": "Photorealistic documentary photograph, vertical 9:16 frame. Close-up of two hands holding a smooth plain gold medal disc, no engraving, light neutral gray ribbon, against the chest. Subject: caucasian woman, short curly blue mullet hair, black gi, dark navy blue belt, plain gi no patches, face not visible. Head cropped out of frame, only blue curls at the top edge. Warm rim light with soft frontal fill keeps the gi weave visible, dark background. vivid electric blue hair, brighter and lighter than the dark navy blue belt. No visible face, no facial features, no text, no lettering, no logos, no signage, no patches, no blood, no injury."
+          }
+        ],
+        "caixas_layout_px": {},
+        "camera": "Push-in lento de 100% para 106%.",
+        "timeline": [
+          "25,00–28,50: push-in lento",
+          "25,00–28,50: locução (limite duro: termina em 28,5 s)",
+          "27,50–28,50: fade para escuro"
+        ]
+      },
+      "audio": {
+        "fala": "See the medal. Follow the behind-the-scenes.",
+        "arquivo_vo": "assets/audio/vo/c9_vo_en.wav",
+        "inicio_fala_s": 25.0,
+        "legenda_pt": "Veja a medalha. Acompanhe os bastidores.",
+        "legenda_exibida": true
+      }
+    },
+    {
+      "id_cena": "C9B",
+      "inicio_s": 28.5,
+      "fim_s": 30.0,
+      "duracao_segundos": 1.5,
+      "tipo_midia": "cartela_credito",
+      "descricao_visual": "Continuação de C9 (mesma placa M0, quase preta): fundo escuro e crédito 'Dados ilustrativos.' centralizado, sem voz e sem legenda. Separada de C9 só para o SRT terminar em 28,5 s (o validador exige legenda do início ao fim da cena).",
+      "texto_na_tela": "Dados ilustrativos.",
+      "recursos": {
+        "placas_flux": [
+          {
+            "id": "M0",
+            "reuso": true
+          }
+        ],
+        "caixas_layout_px": {
+          "TXT-C9B": {
+            "x": 90,
+            "y": 880,
+            "w": 900,
+            "h": 120
+          }
+        },
+        "camera": "Parado; placa M0 escurecida a ~5% de brilho.",
+        "timeline": [
+          "28,50–28,70: crédito entra em fade",
+          "28,70–30,00: leitura estável"
+        ]
+      },
+      "audio": {
+        "fala": null,
+        "legenda_pt": null,
+        "legenda_exibida": false
+      }
+    }
+  ],
+  "_nota": "V2: texto para vídeo (Veo), sem placas de imagem. Clipes de 4 s cobrem cenas de 3–4 s: a montagem corta no tempo da cena. Resolução 720p (a documentação do Veo pode exigir 8 s para 1080p: confirmar)."
+}
