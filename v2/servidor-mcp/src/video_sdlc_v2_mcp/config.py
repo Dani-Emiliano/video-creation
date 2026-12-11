@@ -56,7 +56,7 @@ def _carregar_dotenv() -> list[str]:
     e não vazio. O Claude Code não carrega `.env` sozinho (o `.mcp.json` só repassa variáveis do terminal); o servidor lê
     ele mesmo. Procura `.env` na pasta atual (a v2/, quando o Claude Code abre ali) e na pasta de `VIDEO_SDLC_RAIZ`.
     Os valores nunca são impressos. Devolve só os NOMES carregados."""
-    raiz = Path(os.environ.get("VIDEO_SDLC_RAIZ", "./projetos")).expanduser()
+    raiz = Path(os.environ.get("VIDEO_SDLC_RAIZ") or "./projetos").expanduser()
     carregadas: list[str] = []
     vistos: set[Path] = set()
     for arq in (Path.cwd() / ".env", raiz.resolve().parent / ".env"):
@@ -78,14 +78,19 @@ def _carregar_dotenv() -> list[str]:
     return carregadas
 
 
+def _env(nome: str, padrao: str = "") -> str:
+    """Variável de ambiente; vazia conta como não definida (o `.mcp.json` repassa vazio quando o terminal não a tem)."""
+    return os.environ.get(nome) or padrao
+
+
 def carregar() -> Config:
     _carregar_dotenv()
-    raiz = Path(os.environ.get("VIDEO_SDLC_RAIZ", "./projetos")).expanduser().resolve()
+    raiz = Path(_env("VIDEO_SDLC_RAIZ", "./projetos")).expanduser().resolve()
     raiz.mkdir(parents=True, exist_ok=True)
-    modo = os.environ.get("VIDEO_SDLC_MODO", "simulacao").strip().lower()
+    modo = _env("VIDEO_SDLC_MODO", "simulacao").strip().lower()
     if modo not in {"simulacao", "real"}:
         raise ValueError("VIDEO_SDLC_MODO deve ser 'simulacao' ou 'real'")
-    voz_provedor = os.environ.get("VOZ_PROVEDOR", "azure").strip().lower()
+    voz_provedor = _env("VOZ_PROVEDOR", "azure").strip().lower()
     if voz_provedor not in {"azure", "gemini"}:
         raise ValueError("VOZ_PROVEDOR deve ser 'azure' ou 'gemini'")
     precos = json.loads(json.dumps(PRECOS_PADRAO))
@@ -99,16 +104,16 @@ def carregar() -> Config:
         raiz=raiz,
         modo=modo,
         precos=precos,
-        flux_url=os.environ.get("AZURE_FLUX_URL", ""),
-        flux_formato=os.environ.get("AZURE_FLUX_FORMATO", "bfl"),
-        flux_modelo=os.environ.get("AZURE_FLUX_MODELO", "flux-2-pro"),
-        fala_regiao=os.environ.get("AZURE_SPEECH_REGIAO", ""),
-        fala_resource_id=os.environ.get("AZURE_SPEECH_RESOURCE_ID", ""),
-        fala_formato=os.environ.get("AZURE_SPEECH_FORMATO", "riff-48khz-16bit-mono-pcm"),
+        flux_url=_env("AZURE_FLUX_URL"),
+        flux_formato=_env("AZURE_FLUX_FORMATO", "bfl"),
+        flux_modelo=_env("AZURE_FLUX_MODELO", "flux-2-pro"),
+        fala_regiao=_env("AZURE_SPEECH_REGIAO"),
+        fala_resource_id=_env("AZURE_SPEECH_RESOURCE_ID"),
+        fala_formato=_env("AZURE_SPEECH_FORMATO", "riff-48khz-16bit-mono-pcm"),
         voz_provedor=voz_provedor,
-        gemini_modelo_voz=os.environ.get("GEMINI_MODELO_VOZ", "gemini-2.5-flash-preview-tts"),
-        gemini_estilo_voz=os.environ.get("GEMINI_VOZ_ESTILO", ""),
-        gemini_chave=os.environ.get("GEMINI_API_KEY", ""),
-        gemini_modelo_video=os.environ.get("GEMINI_MODELO_VIDEO", "veo-3.1-fast-generate-preview"),
-        gemini_base_url=os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").rstrip("/"),
+        gemini_modelo_voz=_env("GEMINI_MODELO_VOZ", "gemini-2.5-flash-preview-tts"),
+        gemini_estilo_voz=_env("GEMINI_VOZ_ESTILO"),
+        gemini_chave=_env("GEMINI_API_KEY"),
+        gemini_modelo_video=_env("GEMINI_MODELO_VIDEO", "veo-3.1-fast-generate-preview"),
+        gemini_base_url=_env("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").rstrip("/"),
     )

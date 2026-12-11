@@ -5,16 +5,16 @@
       "command": "python",
       "args": ["-m", "video_sdlc_v2_mcp"],
       "env": {
-        "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-./projetos}",
-        "VIDEO_SDLC_MODO": "${VIDEO_SDLC_MODO:-simulacao}",
+        "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-}",
+        "VIDEO_SDLC_MODO": "${VIDEO_SDLC_MODO:-}",
         "GEMINI_API_KEY": "${GEMINI_API_KEY:-}",
-        "GEMINI_MODELO_VIDEO": "${GEMINI_MODELO_VIDEO:-veo-3.1-fast-generate-preview}",
-        "VOZ_PROVEDOR": "${VOZ_PROVEDOR:-azure}",
-        "GEMINI_MODELO_VOZ": "${GEMINI_MODELO_VOZ:-gemini-2.5-flash-preview-tts}",
+        "GEMINI_MODELO_VIDEO": "${GEMINI_MODELO_VIDEO:-}",
+        "VOZ_PROVEDOR": "${VOZ_PROVEDOR:-}",
+        "GEMINI_MODELO_VOZ": "${GEMINI_MODELO_VOZ:-}",
         "GEMINI_VOZ_ESTILO": "${GEMINI_VOZ_ESTILO:-}",
         "AZURE_FLUX_URL": "${AZURE_FLUX_URL:-}",
-        "AZURE_FLUX_FORMATO": "${AZURE_FLUX_FORMATO:-bfl}",
-        "AZURE_FLUX_MODELO": "${AZURE_FLUX_MODELO:-flux-2-pro}",
+        "AZURE_FLUX_FORMATO": "${AZURE_FLUX_FORMATO:-}",
+        "AZURE_FLUX_MODELO": "${AZURE_FLUX_MODELO:-}",
         "AZURE_SPEECH_REGIAO": "${AZURE_SPEECH_REGIAO:-}",
         "AZURE_SPEECH_RESOURCE_ID": "${AZURE_SPEECH_RESOURCE_ID:-}"
       }

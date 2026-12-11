@@ -5,11 +5,11 @@
       "command": "python",
       "args": ["-m", "video_sdlc_mcp"],
       "env": {
-        "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-./projetos}",
-        "VIDEO_SDLC_MODO": "${VIDEO_SDLC_MODO:-simulacao}",
+        "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-}",
+        "VIDEO_SDLC_MODO": "${VIDEO_SDLC_MODO:-}",
         "AZURE_FLUX_URL": "${AZURE_FLUX_URL:-}",
-        "AZURE_FLUX_FORMATO": "${AZURE_FLUX_FORMATO:-bfl}",
-        "AZURE_FLUX_MODELO": "${AZURE_FLUX_MODELO:-flux-2-pro}",
+        "AZURE_FLUX_FORMATO": "${AZURE_FLUX_FORMATO:-}",
+        "AZURE_FLUX_MODELO": "${AZURE_FLUX_MODELO:-}",
         "AZURE_SPEECH_REGIAO": "${AZURE_SPEECH_REGIAO:-}",
         "AZURE_SPEECH_RESOURCE_ID": "${AZURE_SPEECH_RESOURCE_ID:-}"
       }
