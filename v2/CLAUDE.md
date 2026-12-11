@@ -10,9 +10,10 @@ e é a única porta para serviços pagos. Processo base: `../docs/processo-sdlc.
 2. **Nada avança sem o gate anterior `valido`.** Se um artefato aprovado mudar, o gate fica `invalidado`: avise a pessoa.
 3. **Só humanos aprovam.** Use `gate_aprovar` (abre um formulário para a pessoa). Nunca responda o formulário,
    nunca rode `video-sdlc-v2-aprovar`, nunca edite `projetos/*/.sdlc/`.
-4. **Dinheiro só pelo MCP.** `imagem_gerar`, `video_gerar`, `voz_audicao` e `voz_producao` respeitam o plano aprovado, o teto
+4. **Dinheiro só pelo MCP.** `imagem_gerar`, `imagens_gerar_lote`, `video_gerar`, `voz_audicao` e `voz_producao` respeitam o plano aprovado, o teto
    de custo e a trava de idempotência. Nunca chame APIs do Azure ou do Gemini direto, nem peça/leia tokens ou chaves.
 5. **Trava de idempotência ou "resultado INCERTO" = pare.** Avise a pessoa; a chamada anterior pode ter sido cobrada.
+   Vale para o lote: se `imagens_gerar_lote` devolver `travada`, não tente as `restantes` antes de a pessoa conferir.
 6. **Mudou prompt, take, duração, tamanho ou cena?** Edite o plano, valide e peça o G2 de novo.
 7. **Vídeo:** três caminhos, escolhidos no plano (`controle.video.geracao`) e aprovados no G2 (ADR-003):
    `api` (o servidor gera pelo Veo com `video_gerar`, pago); `manual` (`video_pacote` entrega os prompts para a pessoa

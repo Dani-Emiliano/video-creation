@@ -33,7 +33,7 @@ Um só servidor (`video-sdlc-v2`) e um só plano. O caminho é o campo `controle
 - **Legendas com gate próprio (G5L)** só no caminho `placas`: `juntar_clipes --legendar` queima os textos do plano e grava o
   `.srt`. Nos outros caminhos o servidor marca o G5L como dispensado assim que o G5 fica válido, para não mudar o
   andamento dos projetos que já existem. Os números dos gates G1–G7 não mudam.
-- `imagem_gerar`, `video_gerar` e `video_pacote` recusam um plano `placas`.
+- `imagem_gerar`, `imagens_gerar_lote`, `video_gerar` e `video_pacote` recusam um plano `placas`.
 
 ## Consequências
 

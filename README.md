@@ -26,7 +26,7 @@ Pedido ─► 1 Definição ─G1─► 2 Plano ─G2─► 3 Imagens ─G3─�
 ## Como os controles funcionam
 - **Gate amarrado ao conteúdo**: a aprovação guarda o SHA-256 do artefato. Editou o roteiro ou o plano depois de aprovar? O gate cai para `invalidado` e tudo que depende dele trava.
 - **Só humano aprova**: `gate_aprovar` abre um formulário MCP (*elicitation*) para a pessoa, que digita o nome e o slug do projeto. Alternativa: `video-sdlc-aprovar` no terminal dela. O agente é proibido de rodar esse comando e de mexer em `.sdlc/` (regras + hook).
-- **Dinheiro sob controle**: `imagem_gerar` e `voz_*` só usam o que está no plano aprovado (prompt, takes, seed), checam o teto, **registram antes de chamar** e usam chave de idempotência (repetir não paga de novo; reserva sem conclusão trava e avisa).
+- **Dinheiro sob controle**: `imagem_gerar`, `imagens_gerar_lote` e `voz_*` só usam o que está no plano aprovado (prompt, takes, seed), checam o teto, **registram antes de chamar** e usam chave de idempotência (repetir não paga de novo; reserva sem conclusão trava e avisa). `imagens_gerar_lote` gera todas as takes do plano numa chamada só (uma permissão no cliente), em sequência e dentro do limite de solicitações por minuto; se uma take der resultado incerto, o lote para ali e devolve o que falta (veja a Fase 3 em `docs/processo-sdlc.md`).
 - **Token fora do agente**: o servidor pega o token do Azure em memória com o `az login` de quem o executa.
 - **Ensaio grátis**: `VIDEO_SDLC_MODO=simulacao` (padrão) gera imagens e vozes de marcação e percorre G1→G7 sem custo.
 

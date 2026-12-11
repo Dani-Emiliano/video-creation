@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-FERRAMENTAS_MINIMAS = {"projeto_status", "plano_validar", "plano_linha_do_tempo", "gate_aprovar", "imagem_gerar",
+FERRAMENTAS_MINIMAS = {"projeto_status", "plano_validar", "plano_linha_do_tempo", "gate_aprovar", "imagem_gerar", "imagens_gerar_lote",
                        "voz_audicao", "audio_mixar", "qa_final", "custos_resumo"}
 falhas, avisos = [], []
 

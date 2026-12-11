@@ -26,7 +26,7 @@ Mapa de ferramentas: `Read→read`, `Glob/Grep→search`, `Write/Edit→edit`, `
 2. Copie `.env.exemplo` para `.env`.
 3. Abra o repositório no VS Code. Em `.vscode/mcp.json`, clique em **Start** no servidor `video-sdlc` e confie nele.
 4. No chat, escolha o agente **coordenador-video** e digite `/video-novo piloto_c "Título"`.
-5. Nas ferramentas pagas (`imagem_gerar`, `voz_*`) e no `gate_aprovar`, **não** marque "sempre permitir": a confirmação por chamada é parte do controle.
+5. Nas ferramentas pagas (`imagem_gerar`, `imagens_gerar_lote`, `voz_*`) e no `gate_aprovar`, **não** marque "sempre permitir": a confirmação por chamada é parte do controle.
 
 ## Diferenças que importam
 - **Formulário do gate**: o `gate_aprovar` usa *elicitation* do MCP. O VS Code mostra o formulário; se a sua versão não mostrar,

@@ -32,6 +32,8 @@ class Config:
     fala_regiao: str = ""
     fala_resource_id: str = ""  # para autenticação Entra (sem chave)
     fala_formato: str = "riff-48khz-16bit-mono-pcm"
+    # Intervalo entre chamadas de imagens_gerar_lote. 13 s respeita uma implantação de 5 solicitações por minuto.
+    lote_intervalo_s: float = 13.0
 
     @property
     def real(self) -> bool:
@@ -77,6 +79,12 @@ def carregar() -> Config:
     modo = _env("VIDEO_SDLC_MODO", "simulacao").strip().lower()
     if modo not in {"simulacao", "real"}:
         raise ValueError("VIDEO_SDLC_MODO deve ser 'simulacao' ou 'real'")
+    try:
+        lote_intervalo_s = float(_env("VIDEO_SDLC_LOTE_INTERVALO_S", "13"))
+    except ValueError:
+        lote_intervalo_s = -1.0
+    if lote_intervalo_s < 0:
+        raise ValueError("VIDEO_SDLC_LOTE_INTERVALO_S deve ser um número de segundos (0 ou mais)")
     precos = json.loads(json.dumps(PRECOS_PADRAO))
     arquivo_precos = raiz / "precos.json"
     if arquivo_precos.exists():
@@ -92,4 +100,5 @@ def carregar() -> Config:
         fala_regiao=_env("AZURE_SPEECH_REGIAO"),
         fala_resource_id=_env("AZURE_SPEECH_RESOURCE_ID"),
         fala_formato=_env("AZURE_SPEECH_FORMATO", "riff-48khz-16bit-mono-pcm"),
+        lote_intervalo_s=lote_intervalo_s,
     )
