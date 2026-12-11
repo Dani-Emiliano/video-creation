@@ -214,11 +214,29 @@ class Projeto:
             extra = {"qa": rel}
         return {"hash": h, "gate": g, **extra}
 
-    def aprovar(self, gid: str, aprovador: str, observacao: str, dados: dict, precos: dict, canal: str) -> dict:
+    def vozes_da_audicao(self, vozes_padrao: list[str] | None = None) -> list[str]:
+        """Vozes que a audição gravou: as do plano ou, se ele não define, as padrão do provedor."""
+        arq = self.caminho_plano()
+        if not arq.exists():
+            return list(vozes_padrao or [])
+        loc = plano_mod.normalizar(plano_mod.carregar(arq)).get("locucao") or {}
+        return list(loc.get("vozes_audicao") or vozes_padrao or [])
+
+    def resolver_voz(self, texto: str, vozes_padrao: list[str] | None = None) -> str:
+        """Converte o que foi escrito no G6 na voz da audição; ErroGate se não for nenhuma delas."""
+        try:
+            return plano_mod.resolver_voz(texto, self.vozes_da_audicao(vozes_padrao))
+        except ValueError as e:
+            raise ErroGate(str(e)) from None
+
+    def aprovar(self, gid: str, aprovador: str, observacao: str, dados: dict, precos: dict, canal: str,
+                vozes_padrao: list[str] | None = None) -> dict:
         g = GATES[gid]
-        faltando = [d for d in g.dados_obrigatorios if not dados.get(d)]
+        faltando = [d for d in g.dados_obrigatorios if not str(dados.get(d) or "").strip()]
         if faltando:
             raise ErroGate(f"o {gid} exige: {', '.join(faltando)}")
+        if "voz" in g.dados_obrigatorios:
+            dados = {**dados, "voz": self.resolver_voz(dados["voz"], vozes_padrao)}
         if not aprovador.strip():
             raise ErroGate("informe quem aprova")
         pre = self.verificar_pre_aprovacao(gid, precos)

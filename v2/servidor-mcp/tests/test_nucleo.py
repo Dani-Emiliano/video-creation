@@ -248,3 +248,31 @@ def test_dotenv_e_lido_sem_sobrescrever_nem_imprimir(tmp_path, monkeypatch, caps
     assert cfg.gemini_chave == "chave-falsa-123" and cfg.voz_provedor == "gemini"
     assert cfg.gemini_modelo_video == "lite-x" and cfg.modo == "simulacao"
     assert "chave-falsa" not in capsys.readouterr().out and "chave-falsa" not in repr(cfg)
+
+
+VOZES = ["pt-BR-Thalita:DragonHDLatestNeural", "pt-BR-Macerio:DragonHDLatestNeural", "pt-BR-FranciscaNeural"]
+
+
+@pytest.mark.parametrize("escrito, esperado", [
+    ("pt-BR-FranciscaNeural", "pt-BR-FranciscaNeural"),
+    ("pt_BR_FranciscaNeural", "pt-BR-FranciscaNeural"),                       # nome do arquivo da audição
+    ("pt_BR_FranciscaNeural.wav\n\n", "pt-BR-FranciscaNeural"),               # colado com extensão e quebras de linha
+    ("  PT_br_thalita_dragonhdlatestneural.WAV ", "pt-BR-Thalita:DragonHDLatestNeural"),
+])
+def test_voz_do_g6_vira_a_voz_da_audicao(escrito, esperado):
+    assert plano_mod.resolver_voz(escrito, VOZES) == esperado
+
+
+@pytest.mark.parametrize("escrito", ["", "  \n", "Francisca", "pt-BR-AntonioNeural", "C1.wav"])
+def test_voz_fora_da_audicao_e_recusada(escrito):
+    with pytest.raises(ValueError):
+        plano_mod.resolver_voz(escrito, VOZES)
+
+
+def test_projeto_resolve_a_voz_e_recusa_o_que_nao_e_da_audicao(tmp_path):
+    p = Projeto.criar(tmp_path, "voz2", "T", 30, 15, "pt-BR", "pt-BR")
+    assert p.resolver_voz("pt_BR_FranciscaNeural.wav", VOZES) == "pt-BR-FranciscaNeural"
+    with pytest.raises(ErroGate, match="vozes da audição"):
+        p.resolver_voz("qualquer coisa", VOZES)
+    with pytest.raises(ErroGate, match="voz"):                               # só espaços não conta como voz
+        p.aprovar("G6", "Ana", "", {"voz": "  \n"}, PRECOS_PADRAO, "teste")

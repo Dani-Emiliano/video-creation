@@ -160,6 +160,9 @@ def montar(projeto, cenas: list[str] | None = None, versao: str = "v1", processo
     else:
         escolhidas = ids
     carregar_modulo_cenas(modulo_cenas)
+    if modulo_cenas and not CENAS:
+        raise RuntimeError(f"o módulo de cenas {modulo_cenas!r} não registrou nenhuma cena neste montagem_basica; "
+                           "registre com `from nucleo_video import montagem_basica as mb` e `@mb.registrar('<id>')`")
     _exigir_cenas_proprias(ctx.plano, escolhidas, modulo_cenas)
     q0, q1 = ctx.plano.quadros(escolhidas[0])[0], ctx.plano.quadros(escolhidas[-1])[1]
     for c in escolhidas:                      # carrega as placas para saber quais são provisórias
@@ -220,4 +223,8 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Com `python -m`, este arquivo roda como `__main__`, mas o módulo de cenas do projeto registra em
+    # `nucleo_video.montagem_basica` (outro objeto, com outro CENAS): as cenas próprias eram ignoradas sem
+    # erro. Delega ao módulo importado pelo nome, que é o mesmo que as cenas e os processos filhos usam.
+    from nucleo_video.montagem_basica import main as _main
+    sys.exit(_main())

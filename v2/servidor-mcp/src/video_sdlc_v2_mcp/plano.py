@@ -266,3 +266,27 @@ def validar(plano: dict, precos: dict) -> dict:
         erros.append(f"custo estimado US$ {custo['total_usd']:.2f} passa do teto US$ {plano['teto_custo_usd']:.2f}")
 
     return {"ok": not erros, "erros": erros, "avisos": avisos, "custo": custo}
+
+
+def chave_voz(texto: str) -> str:
+    """Forma comparável de um nome de voz: como o nome do arquivo da audição, sem `.wav` e sem caixa."""
+    t = re.sub(r"\.wav$", "", (texto or "").strip(), flags=re.IGNORECASE)
+    return re.sub(r"[^A-Za-z0-9]+", "_", t).strip("_").lower()
+
+
+def resolver_voz(texto: str, candidatas: list[str]) -> str:
+    """Devolve a voz da audição que corresponde ao que a pessoa escreveu no G6.
+
+    Aceita o identificador exato (`pt-BR-FranciscaNeural`) ou o nome do arquivo da audição
+    (`pt_BR_FranciscaNeural.wav`), com espaços e quebras de linha em volta. O texto vai direto para o
+    provedor como nome da voz, então qualquer outra coisa é recusada aqui, antes de gastar.
+    """
+    chave = chave_voz(texto)
+    if not chave:
+        raise ValueError("informe a voz escolhida")
+    achadas = [v for v in candidatas if chave_voz(v) == chave]
+    if len(achadas) == 1:
+        return achadas[0]
+    if not candidatas:
+        return re.sub(r"\.wav$", "", texto.strip(), flags=re.IGNORECASE)
+    raise ValueError(f"a voz {texto.strip()!r} não é uma das vozes da audição; escolha uma de: {', '.join(candidatas)}")
