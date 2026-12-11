@@ -64,3 +64,35 @@ def test_cenas_invalidas(tmp_path):
     d = _projeto(tmp_path)
     with pytest.raises(ValueError, match="fora do plano"):
         mb.montar(d, ["c09"])
+
+
+def test_python_m_usa_as_cenas_proprias(tmp_path):
+    """`python -m nucleo_video.montagem_basica --modulo-cenas` ignorava as cenas do projeto sem dar erro."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    d = _projeto(tmp_path)
+    cenas = d / "scripts" / "cenas.py"
+    cenas.parent.mkdir()
+    cenas.write_text(
+        "from PIL import Image\nfrom nucleo_video import montagem_basica as mb\n\n"
+        "@mb.registrar('c01')\ndef c01(ctx, id_cena, t):\n    return Image.new('RGBA', ctx.tam, (255, 0, 0, 255))\n")
+    env = dict(os.environ, PYTHONPATH=str(Path(mb.__file__).parents[1]), PYTHONIOENCODING="utf-8")
+    r = subprocess.run([sys.executable, "-m", "nucleo_video.montagem_basica", "--projeto", str(d), "--cenas", "c01",
+                        "--modulo-cenas", str(cenas)], capture_output=True, text=True, encoding="utf-8", env=env)
+    assert r.returncode in (0, 2), r.stderr      # 2 = o texto do plano de teste estoura a caixa; não é o assunto aqui
+    assert json.loads(r.stdout)["cenas_proprias"] == ["c01"]
+    px = subprocess.run([codificador.FFMPEG, "-v", "error", "-i", str(d / "renders/previa/mini_v1_c01-c01_180p.mp4"),
+                         "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                        check=True, capture_output=True).stdout[:3]
+    assert px[0] > 200 and px[1] < 40
+
+
+def test_modulo_de_cenas_que_nao_registra_nada_aborta(tmp_path):
+    d = _projeto(tmp_path)
+    vazio = d / "scripts" / "cenas.py"
+    vazio.parent.mkdir()
+    vazio.write_text("CENAS = {}\n")
+    with pytest.raises(RuntimeError, match="não registrou nenhuma cena"):
+        mb.montar(d, ["c01"], modulo_cenas=str(vazio))

@@ -248,6 +248,9 @@ def _pedir_aprovacao(slug: str, gate: str, resumo_para_aprovador: str):
         linhas.append(f"\nCusto estimado: US$ {pre['custo']['total_usd']:.2f}")
     if pre.get("avisos"):
         linhas += ["\nAvisos do validador:"] + [f"• {a}" for a in pre["avisos"][:8]]
+    if "voz" in g.dados_obrigatorios:
+        vozes = _proj(slug).vozes_da_audicao(_voz_mod().VOZES_AUDICAO_PADRAO)
+        linhas += ["\nNo campo 'voz', copie uma destas (o texto vai direto ao provedor de voz):"] + [f"• {v}" for v in vozes]
     linhas.append(f"\nPara confirmar, digite o slug '{slug}'.")
     modelo = ConfirmacaoGateVoz if "voz" in g.dados_obrigatorios else ConfirmacaoGate
     return Elicit("\n".join(linhas), modelo)
@@ -282,7 +285,8 @@ def gate_aprovar(
         p.reprovar(gate, d.seu_nome, d.observacao, canal="mcp-elicitation")
         return {"ok": True, "aprovado": False, "observacao": d.observacao, "proximo": "aplique os ajustes pedidos e peça de novo"}
     dados = {"voz": d.voz} if isinstance(d, ConfirmacaoGateVoz) else {}
-    s = p.aprovar(gate, d.seu_nome, d.observacao, dados, CFG.precos, canal="mcp-elicitation")
+    s = p.aprovar(gate, d.seu_nome, d.observacao, dados, CFG.precos, canal="mcp-elicitation",
+                  vozes_padrao=_voz_mod().VOZES_AUDICAO_PADRAO)
     return {"ok": True, "aprovado": True, "gate": s, "observacao": d.observacao}
 
 
@@ -720,7 +724,8 @@ def voz_producao(slug: str) -> dict:
     """Grava as falas de todas as cenas com a voz escolhida no G6 e compara com a duração de cada cena."""
     p = _proj(slug)
     p.exigir("G6", "gravar a locução final")
-    voz = p.dados_gate("G6").get("voz")
+    # Aprovações antigas podem ter gravado o nome do arquivo da audição; resolve antes de gastar.
+    voz = p.resolver_voz(p.dados_gate("G6").get("voz") or "", _voz_mod().VOZES_AUDICAO_PADRAO)
     pl = _plano(p)
     out, avisos = [], []
     for c in pl["cenas"]:

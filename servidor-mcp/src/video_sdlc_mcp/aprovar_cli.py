@@ -15,6 +15,7 @@ import sys
 
 from .config import carregar
 from .projeto import GATES, ErroGate, Projeto
+from .provedores import fala
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -63,9 +64,17 @@ def main(argv: list[str] | None = None) -> int:
         print("reprovado; o agente verá a observação em projeto_status")
         return 0
     dados = {}
+    vozes_padrao = fala.VOZES_AUDICAO_PADRAO
     if "voz" in g.dados_obrigatorios:
-        dados["voz"] = input("Voz escolhida: ").strip()
-    p.aprovar(a.gate, nome, obs, dados, cfg.precos, canal="terminal")
+        print("\nVozes da audição:")
+        for v in p.vozes_da_audicao(vozes_padrao):
+            print(f"  • {v}")
+        dados["voz"] = input("Voz escolhida (copie uma das vozes acima): ").strip()
+    try:
+        p.aprovar(a.gate, nome, obs, dados, cfg.precos, canal="terminal", vozes_padrao=vozes_padrao)
+    except ErroGate as e:
+        print(f"não aprovado: {e}", file=sys.stderr)
+        return 1
     print(f"{a.gate} aprovado.")
     return 0
 

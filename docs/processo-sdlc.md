@@ -54,7 +54,7 @@ lógica APQC 3.0 (*Market and Sell*): definição → planejamento → produçã
 - Saídas: `renders/video_mudo/*.mp4`, `qa/contato.png`, parecer `video_mudo`.
 
 ### Fase 6 · Voz → **G6 Voz escolhida**
-- `voz_audicao` (exige G5): mesma frase com as vozes candidatas. A pessoa escolhe **no formulário do gate** (a voz fica gravada no gate).
+- `voz_audicao` (exige G5): mesma frase com as vozes candidatas. A pessoa escolhe **no formulário do gate** (a voz fica gravada no gate). O formulário e o terminal listam as vozes da audição; vale o identificador (`pt-BR-FranciscaNeural`) ou o nome do arquivo (`pt_BR_FranciscaNeural.wav`), e qualquer outro texto é recusado antes de gastar.
 - `voz_producao` (exige G6): uma fala por cena com a voz escolhida; avisa se alguma fala não cabe na cena.
 - `audio_mixar`: falas nos tempos das cenas, −16 LUFS / −1 dBTP, fades, junta ao vídeo sem recodificar a imagem.
 
