@@ -18,7 +18,7 @@ processo originais não foram alterados. Decisões e motivos: `docs/adr-002-gemi
 
 - **Imagens:** o caminho principal é texto para vídeo, sem fase de imagens. Placas viram *âncoras opcionais* (primeiro quadro do
   clipe), só se o teste mostrar que a atleta, a faixa ou a medalha variam entre clipes. O FLUX/Azure sai do caminho principal.
-  O código do FLUX continua na V2 (`imagem_gerar`) para o caso das âncoras.
+  O código do FLUX continua na V2 (`imagem_gerar` e `imagens_gerar_lote`) para o caso das âncoras.
 - **Voz:** separada do vídeo, com dois provedores à escolha por `VOZ_PROVEDOR`: `azure` (padrão, Azure Speech Dragon HD) ou `gemini`
   (Gemini TTS, só a chave do Gemini). Ver "Voz do Gemini" abaixo.
 
@@ -65,7 +65,16 @@ processo originais não foram alterados. Decisões e motivos: `docs/adr-002-gemi
 5. `python -m nucleo_video.juntar_clipes --projeto …`: vídeo sem legenda e sem voz em `renders/video_mudo/` → G5.
 6. `… --legendar renders/video_mudo/<arquivo>.mp4`: textos queimados em `renders/legendado/` + `.srt` → **G5L** → voz (G6) → G7.
 
-Custo de API zero (imagens e vídeo ficam fora do teto). `imagem_gerar`, `video_gerar` e `video_pacote` recusam este caminho.
+Custo de API zero (imagens e vídeo ficam fora do teto). `imagem_gerar`, `imagens_gerar_lote`, `video_gerar` e `video_pacote` recusam este caminho.
+
+## Placas em lote: `imagens_gerar_lote(slug, placas=None, takes=None)`
+
+Gera todas as takes das placas do plano numa chamada só (uma permissão no cliente em vez de uma por imagem); `placas` e
+`takes` restringem o lote. Mesmas regras de `imagem_gerar` para cada take. As chamadas são sequenciais, com intervalo de
+`VIDEO_SDLC_LOTE_INTERVALO_S` segundos (padrão 13, para 5 solicitações por minuto). Antes de começar confere se o lote
+cabe no teto. Se uma take der resultado **incerto** ou trava de idempotência, o lote para ali e devolve `travada` e
+`restantes`: a pessoa confere no portal, libera a chave com `video-sdlc-v2-aprovar --liberar-chave` se não houve cobrança,
+e o lote é chamado de novo (as concluídas são reaproveitadas sem custo). Falha sem cobrança só entra em `falhas`.
 
 ## Ferramenta nova: `video_gerar(slug, clipe, take=1)`
 

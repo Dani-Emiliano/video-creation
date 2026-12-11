@@ -7,6 +7,7 @@
       "env": {
         "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-}",
         "VIDEO_SDLC_MODO": "${VIDEO_SDLC_MODO:-}",
+        "VIDEO_SDLC_LOTE_INTERVALO_S": "${VIDEO_SDLC_LOTE_INTERVALO_S:-}",
         "AZURE_FLUX_URL": "${AZURE_FLUX_URL:-}",
         "AZURE_FLUX_FORMATO": "${AZURE_FLUX_FORMATO:-}",
         "AZURE_FLUX_MODELO": "${AZURE_FLUX_MODELO:-}",

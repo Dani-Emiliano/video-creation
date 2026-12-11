@@ -11,9 +11,10 @@ o registro de custos e é a única porta para serviços pagos.
 2. **Nada avança sem o gate anterior `valido`.** Se um artefato aprovado mudar, o gate fica `invalidado`: avise a pessoa.
 3. **Só humanos aprovam.** Use `gate_aprovar` (abre um formulário para a pessoa). Nunca responda o formulário,
    nunca rode `video-sdlc-aprovar`, nunca edite `projetos/*/.sdlc/`.
-4. **Dinheiro só pelo MCP.** `imagem_gerar`, `voz_audicao` e `voz_producao` respeitam o plano aprovado, o teto de custo
+4. **Dinheiro só pelo MCP.** `imagem_gerar`, `imagens_gerar_lote`, `voz_audicao` e `voz_producao` respeitam o plano aprovado, o teto de custo
    e a trava de idempotência. Nunca chame APIs do Azure direto nem peça/leia tokens ou chaves.
 5. **Trava de idempotência = pare.** Avise a pessoa; a chamada anterior pode ter sido cobrada.
+   Vale para o lote: se `imagens_gerar_lote` devolver `travada`, não tente as `restantes` antes de a pessoa conferir.
 6. **Mudou prompt, take, tamanho ou cena?** Edite o plano, valide e peça o G2 de novo.
 7. **Animação 2,5D em Python + ffmpeg** é o padrão (ADR-001). 3D/Blender só com nova ADR aprovada.
 8. Números no vídeo são ilustrativos e os créditos dizem isso.

@@ -7,6 +7,7 @@
       "env": {
         "VIDEO_SDLC_RAIZ": "${VIDEO_SDLC_RAIZ:-}",
         "VIDEO_SDLC_MODO": "${VIDEO_SDLC_MODO:-}",
+        "VIDEO_SDLC_LOTE_INTERVALO_S": "${VIDEO_SDLC_LOTE_INTERVALO_S:-}",
         "GEMINI_API_KEY": "${GEMINI_API_KEY:-}",
         "GEMINI_MODELO_VIDEO": "${GEMINI_MODELO_VIDEO:-}",
         "VOZ_PROVEDOR": "${VOZ_PROVEDOR:-}",

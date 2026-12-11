@@ -41,7 +41,18 @@ lógica APQC 3.0 (*Market and Sell*): definição → planejamento → produçã
 - Critérios do gate: validador sem erros, parecer lido, teto aceito.
 
 ### Fase 3 · Imagens → **G3 Placas aprovadas**
-- `imagem_gerar` (exige G2): usa só prompts/takes/seeds do plano aprovado; registra antes; reaproveita se repetir.
+- `imagens_gerar_lote` (exige G2) é o caminho padrão: gera todas as takes do plano numa chamada só, com **uma** permissão
+  no cliente (`placas=[...]` e `takes=[...]` restringem o lote). `imagem_gerar` continua para refazer uma take avulsa.
+  As duas usam só prompts/takes/seeds do plano aprovado, registram antes de chamar e reaproveitam o que já foi concluído.
+- O lote chama o FLUX em sequência, com intervalo entre as chamadas (`VIDEO_SDLC_LOTE_INTERVALO_S`, padrão 13 s, para uma
+  implantação de 5 solicitações por minuto). A chamada demora (conte uns 30 s por imagem): não a repita enquanto ela roda
+  e não dispare `imagem_gerar` em paralelo.
+- Antes de começar, o lote confere se cabe inteiro no teto; se não couber, não gera nada e diz quanto falta.
+- **Quando o lote para numa take** (`travada` no resultado: resultado incerto ou trava de idempotência), ele não tenta as
+  seguintes e devolve as `restantes`. O agente para e avisa a pessoa; ela confere no portal do Azure se houve cobrança e,
+  se não houve, libera a chave com `video-sdlc-aprovar --liberar-chave`. Depois é só chamar o lote de novo: as concluídas
+  voltam como `reaproveitadas`, sem custo. Enquanto a pessoa confere, as outras placas podem seguir com `placas=[...]`.
+- Falha **sem cobrança** (recusa do serviço, sem conexão) não para o lote: fica em `falhas` e é refeita ao repetir a chamada.
 - Retoques locais: cor da marca, apagar letras soltas, controle de cor.
 - Saídas: `assets/placas/brutas/`, `assets/placas/aprovadas/<PLACA>.png`, parecer `placas`.
 

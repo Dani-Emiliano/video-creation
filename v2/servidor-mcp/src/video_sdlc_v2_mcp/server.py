@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 
 from typing import Annotated
@@ -23,13 +24,14 @@ from .projeto import GATES, ErroGate, Projeto
 from .provedores import fala, fala_gemini, flux, veo
 from .provedores.http import ErroAntesDoEnvio, ErroRecusado
 from .registro import TetoExcedido, TravaIdempotencia
+from .registro import chave as chave_registro
 
 CFG = carregar()
 
 INSTRUCOES = """\
 Servidor do SDLC de vídeo realista (V2: vídeo gerado pelo Gemini API / Veo). Regras para qualquer agente:
 1. Comece por projeto_status: ele diz a fase atual, o próximo gate e o que falta.
-2. Nunca pule um gate. Ferramentas que gastam dinheiro (imagem_gerar, video_gerar, voz_audicao, voz_producao)
+2. Nunca pule um gate. Ferramentas que gastam dinheiro (imagem_gerar, imagens_gerar_lote, video_gerar, voz_audicao, voz_producao)
    só funcionam com o gate anterior válido e dentro do teto de custo aprovado no G2.
 3. Só um humano aprova gates. Use gate_aprovar: ele abre um formulário para a pessoa responder.
    Nunca preencha a aprovação em nome dela nem edite arquivos em .sdlc/.
@@ -303,21 +305,27 @@ def _mensagem_falha(o_que: str, e: Exception) -> str:
 
 
 # ---------------------------------------------------------------- imagens (pago)
-@mcp.tool(annotations=PAGO)
-@_seguro
-def imagem_gerar(slug: str, placa: str, take: int = 1) -> dict:
-    """Gera UMA placa (foto realista) do plano aprovado no FLUX. Exige G2 válido.
+class _FalhaGeracao(ValueError):
+    """Falha numa take. `incerto` = pode ter sido cobrada (a chave fica travada); senão, sem cobrança.
+    `enviada` = o pedido chegou ao serviço (conta no limite de solicitações por minuto)."""
 
-    Prompt, tamanho e seed vêm do plano (seed = seed da placa + take − 1). Registra a chamada
-    ANTES de executar, com chave de idempotência: repetir a mesma chamada não paga de novo.
-    """
-    p = _proj(slug)
+    def __init__(self, mensagem: str, incerto: bool, enviada: bool):
+        super().__init__(mensagem)
+        self.incerto, self.enviada = incerto, enviada
+
+
+def _plano_para_imagens(p: Projeto) -> dict:
     p.exigir("G2", "gerar imagens")
     pl = _plano(p)
     if pl["video"].get("geracao") == "placas":
         raise ValueError("o plano aprovado usa o caminho de PLACAS POR IA EXTERNA (controle.video.geracao = 'placas'): "
                          "use placas_pacote para entregar os prompts e placas_importar para conferir as imagens; "
                          "nada é gerado por API")
+    return pl
+
+
+def _spec_take(pl: dict, placa: str, take: int) -> tuple[dict, dict]:
+    """Confere a take contra o plano aprovado e devolve (placa do plano, parâmetros da chave de idempotência)."""
     spec = next((x for x in pl["placas"] if x["id"] == placa), None)
     if not spec:
         raise ValueError(f"placa {placa} não está no plano aprovado")
@@ -325,10 +333,16 @@ def imagem_gerar(slug: str, placa: str, take: int = 1) -> dict:
         raise ValueError(f"a placa {placa} não tem prompt no plano")
     if not 1 <= take <= spec.get("takes", 1):
         raise ValueError(f"o plano aprova {spec.get('takes', 1)} take(s) para {placa}")
-    larg = spec.get("largura", pl["resolucao"][0])
-    alt = spec.get("altura", pl["resolucao"][1])
     seed = spec["seed"] + take - 1 if "seed" in spec else None
-    params = {"prompt": spec["prompt"], "largura": larg, "altura": alt, "seed": seed, "placa": placa, "take": take}
+    return spec, {"prompt": spec["prompt"], "largura": spec.get("largura", pl["resolucao"][0]),
+                  "altura": spec.get("altura", pl["resolucao"][1]), "seed": seed, "placa": placa, "take": take}
+
+
+def _gerar_take(p: Projeto, pl: dict, placa: str, take: int) -> dict:
+    """Uma take, do registro ao arquivo: reserva a chave ANTES da chamada, confere o teto, gera, conclui e anota no
+    histórico. Usada por imagem_gerar e por imagens_gerar_lote. Falha na chamada vira _FalhaGeracao."""
+    spec, params = _spec_take(pl, placa, take)
+    larg, alt, seed = params["largura"], params["altura"], params["seed"]
     reg = p.registro
     k, pronta = reg.reservar("flux", CFG.flux_modelo, params, CFG.precos["flux"]["por_imagem_usd"],
                              pl["teto_custo_usd"], simulacao=not CFG.real)
@@ -341,11 +355,126 @@ def imagem_gerar(slug: str, placa: str, take: int = 1) -> dict:
         destino.write_bytes(dados)
     except Exception as e:
         _registrar_falha(reg, k, e)
-        raise ValueError(_mensagem_falha("geração", e)) from e
+        sem_cobranca = isinstance(e, (ErroAntesDoEnvio, ErroRecusado))
+        raise _FalhaGeracao(_mensagem_falha("geração", e), incerto=not sem_cobranca,
+                            enviada=not isinstance(e, ErroAntesDoEnvio)) from e
     e = reg.concluir(k, str(destino.relative_to(p.dir)))
     p.registrar_evento(f"imagem {placa} t{take} gerada", modo=CFG.modo)
     return {"ok": True, "arquivo": e["arquivo"], "custo_estimado_usd": e["custo_estimado_usd"], "modo": CFG.modo,
             "proximo": "retoques locais e cópia das escolhidas para assets/placas/aprovadas/ antes do G3"}
+
+
+@mcp.tool(annotations=PAGO)
+@_seguro
+def imagem_gerar(slug: str, placa: str, take: int = 1) -> dict:
+    """Gera UMA placa (foto realista) do plano aprovado no FLUX. Exige G2 válido.
+
+    Prompt, tamanho e seed vêm do plano (seed = seed da placa + take − 1). Registra a chamada
+    ANTES de executar, com chave de idempotência: repetir a mesma chamada não paga de novo.
+    Para várias takes de uma vez (uma permissão só), use imagens_gerar_lote.
+    """
+    p = _proj(slug)
+    pl = _plano_para_imagens(p)
+    try:
+        return _gerar_take(p, pl, placa, take)
+    except _FalhaGeracao as e:
+        raise ValueError(str(e)) from e
+
+
+_dormir = time.sleep  # trocado nos testes
+
+
+@mcp.tool(annotations=PAGO)
+@_seguro
+def imagens_gerar_lote(slug: str, placas: list[str] | None = None, takes: list[int] | None = None) -> dict:
+    """Gera VÁRIAS takes do plano aprovado numa chamada só (uma permissão em vez de uma por imagem). Exige G2 válido.
+
+    Sem `placas` e `takes`: todas as takes de todas as placas do plano. `placas` restringe aos ids dados; `takes`
+    restringe aos números de take (ex.: [1] = só a primeira de cada placa). Mesmas regras de imagem_gerar para
+    cada take (prompt, tamanho e seed do plano; chave de idempotência registrada antes; teto de custo).
+
+    As chamadas são SEQUENCIAIS, com intervalo entre elas (VIDEO_SDLC_LOTE_INTERVALO_S, padrão 13 s = no máximo
+    5 solicitações por minuto), então a chamada demora: não a repita enquanto ela roda. Antes de começar, confere se
+    o lote inteiro cabe no teto; se não couber, não gera nada. Takes já concluídas voltam como reaproveitadas, sem custo.
+
+    Se uma take der resultado INCERTO ou trava de idempotência, o lote PARA ali (`travada`) e devolve o que falta em
+    `restantes`: avise a pessoa e não tente de novo antes de ela conferir. Falha sem cobrança não para o lote:
+    fica em `falhas` e pode ser repetida depois.
+    """
+    p = _proj(slug)
+    pl = _plano_para_imagens(p)
+    ids = [x["id"] for x in pl["placas"]]
+    if placas is not None:
+        fora = [i for i in placas if i not in ids]
+        if fora or not placas:
+            raise ValueError(f"placa(s) fora do plano aprovado: {fora}; o plano tem {ids}")
+    if takes is not None and (not takes or any(not isinstance(n, int) or n < 1 for n in takes)):
+        raise ValueError("takes deve ser uma lista de números de take a partir de 1")
+    fila = [(x["id"], n) for x in pl["placas"] if placas is None or x["id"] in placas
+            for n in range(1, (x.get("takes", 1) or 0) + 1) if takes is None or n in takes]
+    if not fila:
+        raise ValueError("nenhuma take do plano aprovado corresponde a esse filtro")
+
+    reg, preco, teto = p.registro, CFG.precos["flux"]["por_imagem_usd"], pl["teto_custo_usd"]
+    ent = reg.entradas()
+    situacao = [(ent.get(chave_registro("flux", CFG.flux_modelo, {**_spec_take(pl, pid, n)[1], "simulacao": not CFG.real}))
+                 or {}).get("status") for pid, n in fila]
+    # concluída = reaproveitada; reservada/incerta já está no custo comprometido; o resto é chamada nova
+    novas = sum(1 for st in situacao if st not in reg.COBRAVEIS)
+    custo_lote = round(novas * preco, 4) if CFG.real else 0.0
+    comprometido = reg.comprometido_usd()
+    if CFG.real and comprometido + custo_lote > teto + 1e-9:
+        falta = round(comprometido + custo_lote - teto, 4)
+        return {"ok": False, "bloqueio": "TetoExcedido", "geradas": [], "falta_usd": falta,
+                "custo_estimado_lote_usd": custo_lote, "custo_comprometido_usd": comprometido, "teto_usd": teto,
+                "mensagem": f"o lote de {novas} imagem(ns) novas custa US$ {custo_lote:.2f}; com os US$ {comprometido:.2f} já "
+                            f"comprometidos passa do teto de US$ {teto:.2f} por US$ {falta:.2f}. Nada foi gerado. Reduza o "
+                            "lote (placas/takes) ou peça à pessoa aprovadora para rever o teto no plano (Gate 2)."}
+
+    geradas, reaproveitadas, falhas, travada, restantes = [], [], [], None, []
+    esperar = False  # só espera depois de um pedido que chegou ao serviço
+    for i, (pid, n) in enumerate(fila):
+        item = {"placa": pid, "take": n}
+        if situacao[i] != "concluido" and esperar and CFG.real:
+            _dormir(CFG.lote_intervalo_s)
+            esperar = False
+        try:
+            p.exigir("G2", "gerar imagens")  # o plano pode ter mudado durante um lote longo
+            r = _gerar_take(p, pl, pid, n)
+        except _FalhaGeracao as e:
+            esperar = esperar or e.enviada
+            if not e.incerto:
+                falhas.append({**item, "mensagem": str(e)})
+                continue
+            travada = {**item, "motivo": "resultado incerto", "mensagem": str(e)}
+        except (TravaIdempotencia, TetoExcedido, ErroGate) as e:
+            travada = {**item, "motivo": type(e).__name__, "mensagem": str(e)}
+        if travada:
+            restantes = [{"placa": a, "take": b} for a, b in fila[i + 1:]]
+            break
+        if r.get("reaproveitada"):
+            reaproveitadas.append({**item, "arquivo": r["arquivo"]})
+        else:
+            geradas.append({**item, "arquivo": r["arquivo"]})
+            esperar = True
+
+    p.registrar_evento(f"lote de imagens: {len(geradas)} geradas, {len(reaproveitadas)} reaproveitadas, "
+                       f"{len(falhas)} falhas" + (f", parou em {travada['placa']} t{travada['take']}" if travada else ""),
+                       modo=CFG.modo)
+    if travada:
+        proximo = (f"PARE. O lote parou em {travada['placa']} t{travada['take']} ({travada['motivo']}) e não tentou as "
+                   f"{len(restantes)} seguintes. Avise a pessoa: ela confere no portal do provedor se houve cobrança e, se "
+                   "não houve, libera a chave com `video-sdlc-v2-aprovar --liberar-chave`. Só depois disso chame o lote de novo "
+                   "(as concluídas são reaproveitadas sem custo).")
+    elif falhas:
+        proximo = ("há falhas SEM cobrança: corrija a causa e chame o lote de novo com as mesmas opções "
+                   "(as concluídas são reaproveitadas sem custo)")
+    else:
+        proximo = "retoques locais e cópia das escolhidas para assets/placas/aprovadas/ antes do G3"
+    return {"ok": travada is None and not falhas, "modo": CFG.modo, "total": len(fila), "geradas": geradas,
+            "reaproveitadas": reaproveitadas, "falhas": falhas, "travada": travada, "restantes": restantes,
+            "custo_estimado_lote_usd": custo_lote, "custo_comprometido_usd": reg.comprometido_usd(), "teto_usd": teto,
+            "proximo": proximo}
 
 
 # ---------------------------------------------------------------- vídeo (pago, Gemini API / Veo)

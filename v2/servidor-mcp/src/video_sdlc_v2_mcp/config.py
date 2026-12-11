@@ -37,6 +37,8 @@ class Config:
     fala_regiao: str = ""
     fala_resource_id: str = ""  # para autenticação Entra (sem chave)
     fala_formato: str = "riff-48khz-16bit-mono-pcm"
+    # Intervalo entre chamadas de imagens_gerar_lote. 13 s respeita uma implantação de 5 solicitações por minuto.
+    lote_intervalo_s: float = 13.0
     # Gemini API · Veo (vídeo). A chave vive só no ambiente do servidor; o agente nunca a vê.
     gemini_chave: str = field(default="", repr=False)
     gemini_modelo_video: str = "veo-3.1-fast-generate-preview"  # confirme o ID atual na documentação
@@ -93,6 +95,12 @@ def carregar() -> Config:
     voz_provedor = _env("VOZ_PROVEDOR", "azure").strip().lower()
     if voz_provedor not in {"azure", "gemini"}:
         raise ValueError("VOZ_PROVEDOR deve ser 'azure' ou 'gemini'")
+    try:
+        lote_intervalo_s = float(_env("VIDEO_SDLC_LOTE_INTERVALO_S", "13"))
+    except ValueError:
+        lote_intervalo_s = -1.0
+    if lote_intervalo_s < 0:
+        raise ValueError("VIDEO_SDLC_LOTE_INTERVALO_S deve ser um número de segundos (0 ou mais)")
     precos = json.loads(json.dumps(PRECOS_PADRAO))
     arquivo_precos = raiz / "precos.json"
     if arquivo_precos.exists():
@@ -110,6 +118,7 @@ def carregar() -> Config:
         fala_regiao=_env("AZURE_SPEECH_REGIAO"),
         fala_resource_id=_env("AZURE_SPEECH_RESOURCE_ID"),
         fala_formato=_env("AZURE_SPEECH_FORMATO", "riff-48khz-16bit-mono-pcm"),
+        lote_intervalo_s=lote_intervalo_s,
         voz_provedor=voz_provedor,
         gemini_modelo_voz=_env("GEMINI_MODELO_VOZ", "gemini-2.5-flash-preview-tts"),
         gemini_estilo_voz=_env("GEMINI_VOZ_ESTILO"),

@@ -21,6 +21,7 @@
     ],
     "ask": [
       "mcp__video-sdlc__imagem_gerar",
+      "mcp__video-sdlc__imagens_gerar_lote",
       "mcp__video-sdlc__voz_audicao",
       "mcp__video-sdlc__voz_producao",
       "mcp__video-sdlc__audio_mixar",
