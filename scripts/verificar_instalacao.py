@@ -124,6 +124,15 @@ def real():
         ok("az login ativo") if r.returncode == 0 else falha("sem sessão do Azure", "rode: az login")
     else:
         falha("Azure CLI (az)", "instale o Azure CLI e rode: az login")
+    try:  # o servidor lê o .env sozinho; aqui usamos o mesmo leitor para conferir o que ele vai enxergar
+        from video_sdlc_mcp.config import _carregar_dotenv
+        lidas = _carregar_dotenv()
+        if lidas:
+            ok(f".env lido ({len(lidas)} variável(is): {', '.join(sorted(lidas))})")
+    except Exception:  # noqa: BLE001
+        pass
+    if (os.environ.get("VIDEO_SDLC_MODO") or "simulacao").strip().lower() != "real":
+        falha("VIDEO_SDLC_MODO não é 'real'", "defina VIDEO_SDLC_MODO=real no .env ou no terminal")
     for var in ("AZURE_FLUX_URL", "AZURE_SPEECH_REGIAO", "AZURE_SPEECH_RESOURCE_ID"):
         ok(f"{var} definida") if os.environ.get(var) else falha(f"variável {var}", "veja .env.exemplo")
     try:

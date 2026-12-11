@@ -45,8 +45,9 @@ Claude Code o inicia. Não gasta nada. Depois abra o Claude Code na raiz do repo
 ```
 O primeiro vídeo deve ser um **ensaio em simulação**: siga [`docs/ensaio-simulacao.md`](docs/ensaio-simulacao.md).
 
-Para gastar de verdade: `az login`, preencha `AZURE_*` (veja `.env.exemplo`) no ambiente, defina
-`VIDEO_SDLC_MODO=real` e rode `python scripts/verificar_instalacao.py --real`.
+Para gastar de verdade: `az login`, copie `.env.exemplo` para `.env`, preencha `AZURE_*` e
+`VIDEO_SDLC_MODO=real`, reinicie o servidor MCP e rode `python scripts/verificar_instalacao.py --real`.
+O servidor lê o `.env` sozinho (o agente continua proibido de abri-lo); variáveis do terminal têm prioridade.
 Confira os preços em `projetos/precos.json` (os padrões são só referência).
 
 > Se o comando `python` não existir na sua máquina, troque por `python3` em `.mcp.json` e rode o script de replicação.
@@ -58,7 +59,7 @@ python scripts/replicar_copilot.py
 Detalhes e diferenças em [`docs/replicar-copilot.md`](docs/replicar-copilot.md).
 
 ## O que ajustar antes do primeiro uso real
-1. **Corpo da requisição do FLUX**: o padrão é a rota BFL do Azure AI Foundry. Se a sua implantação for diferente, ajuste `_corpo` e `_extrair` em `provedores/flux.py` e teste uma imagem.
+1. **Corpo da requisição do FLUX**: o padrão é a rota BFL do Azure AI Foundry. O servidor aceita resposta com a imagem em base64, resposta assíncrona (`polling_url`) e resposta com URL de download. Se a sua implantação for diferente, ajuste `_corpo` e `_extrair` em `provedores/flux.py`. Teste com uma imagem só antes de rodar um plano inteiro.
 2. **Preços** em `projetos/precos.json`.
 3. **Vozes HD** disponíveis na sua região (`controle.voz.vozes_audicao` no plano).
 4. **Fontes**: fora do Windows não há Segoe UI; aponte a fonte do projeto em `projetos/<slug>/marca.json`.

@@ -38,10 +38,43 @@ class Config:
         return self.modo == "real"
 
 
+def _carregar_dotenv() -> list[str]:
+    """Lê um arquivo `.env` (KEY=VALOR) e coloca no ambiente DESTE processo, sem sobrescrever o que já estiver definido
+    e não vazio. O Claude Code não carrega `.env` sozinho (o `.mcp.json` só repassa variáveis do terminal); o servidor lê
+    ele mesmo. Procura `.env` na pasta atual (a raiz do repositório, quando o Claude Code abre ali) e na pasta-mãe de
+    `VIDEO_SDLC_RAIZ`. Os valores nunca são impressos. Devolve só os NOMES carregados."""
+    raiz = Path(os.environ.get("VIDEO_SDLC_RAIZ") or "./projetos").expanduser()
+    carregadas: list[str] = []
+    vistos: set[Path] = set()
+    for arq in (Path.cwd() / ".env", raiz.resolve().parent / ".env"):
+        arq = arq.resolve()
+        if arq in vistos or not arq.is_file():
+            continue
+        vistos.add(arq)
+        for linha in arq.read_text(encoding="utf-8-sig").splitlines():
+            linha = linha.strip()
+            if not linha or linha.startswith("#") or "=" not in linha:
+                continue
+            nome, _, valor = linha.partition("=")
+            nome, valor = nome.strip().removeprefix("export ").strip(), valor.strip()
+            if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
+                valor = valor[1:-1]
+            if nome and valor and not os.environ.get(nome):
+                os.environ[nome] = valor
+                carregadas.append(nome)
+    return carregadas
+
+
+def _env(nome: str, padrao: str = "") -> str:
+    """Variável de ambiente; vazia conta como não definida (o `.mcp.json` repassa vazio quando o terminal não a tem)."""
+    return os.environ.get(nome) or padrao
+
+
 def carregar() -> Config:
-    raiz = Path(os.environ.get("VIDEO_SDLC_RAIZ", "./projetos")).expanduser().resolve()
+    _carregar_dotenv()
+    raiz = Path(_env("VIDEO_SDLC_RAIZ", "./projetos")).expanduser().resolve()
     raiz.mkdir(parents=True, exist_ok=True)
-    modo = os.environ.get("VIDEO_SDLC_MODO", "simulacao").strip().lower()
+    modo = _env("VIDEO_SDLC_MODO", "simulacao").strip().lower()
     if modo not in {"simulacao", "real"}:
         raise ValueError("VIDEO_SDLC_MODO deve ser 'simulacao' ou 'real'")
     precos = json.loads(json.dumps(PRECOS_PADRAO))
@@ -53,10 +86,10 @@ def carregar() -> Config:
         raiz=raiz,
         modo=modo,
         precos=precos,
-        flux_url=os.environ.get("AZURE_FLUX_URL", ""),
-        flux_formato=os.environ.get("AZURE_FLUX_FORMATO", "bfl"),
-        flux_modelo=os.environ.get("AZURE_FLUX_MODELO", "flux-2-pro"),
-        fala_regiao=os.environ.get("AZURE_SPEECH_REGIAO", ""),
-        fala_resource_id=os.environ.get("AZURE_SPEECH_RESOURCE_ID", ""),
-        fala_formato=os.environ.get("AZURE_SPEECH_FORMATO", "riff-48khz-16bit-mono-pcm"),
+        flux_url=_env("AZURE_FLUX_URL"),
+        flux_formato=_env("AZURE_FLUX_FORMATO", "bfl"),
+        flux_modelo=_env("AZURE_FLUX_MODELO", "flux-2-pro"),
+        fala_regiao=_env("AZURE_SPEECH_REGIAO"),
+        fala_resource_id=_env("AZURE_SPEECH_RESOURCE_ID"),
+        fala_formato=_env("AZURE_SPEECH_FORMATO", "riff-48khz-16bit-mono-pcm"),
     )
